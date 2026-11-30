@@ -3049,19 +3049,35 @@ function renderGerencial() {
   }
 }
 
+// ── MODAL STATUS ──
+function openStatusModal(id) {
+  const a = acordos.find(x=>String(x.id)===String(id));
+  if (!a) { toast('Acordo não encontrado. Recarregue a página.'); return; }
+  editingStatusId = a.id;
+  document.getElementById('modal-status-nome').value = a.nome || '';
+  document.getElementById('modal-status-val').value = a.status_plano || 1;
+  document.getElementById('modal-status-bg').classList.add('open');
+}
+function closeStatusModal() {
+  document.getElementById('modal-status-bg').classList.remove('open');
+}
 async function salvarStatus() {
   const val = parseInt(document.getElementById('modal-status-val').value);
-  const idx = acordos.findIndex(a=>a.id===editingStatusId);
-  if (idx<0) return;
+  const idx = acordos.findIndex(a=>String(a.id)===String(editingStatusId));
+  if (idx<0) { toast('Acordo não encontrado.'); return; }
   try {
     if (USE_SB) await sbFetch('acordos_trade?id=eq.'+editingStatusId,{method:'PATCH',body:JSON.stringify({status_plano:val,atualizado_em:new Date().toISOString()})});
     acordos[idx].status_plano = val;
     saveLocal();
     closeStatusModal();
     toast('Status atualizado!');
-    renderListaAcordos();
-    renderAcompanhamento();
-  } catch(e) { toast('Erro ao atualizar.'); }
+    if (typeof renderListaAcordos==='function') renderListaAcordos();
+    if (typeof renderAcompanhamento==='function') renderAcompanhamento();
+    if (typeof renderGerencial==='function' && document.getElementById('page-gerencial')?.classList.contains('active')) renderGerencial();
+  } catch(e) {
+    console.error('Erro ao atualizar status:', e);
+    toast('Erro ao atualizar: ' + (e.message||'').slice(0,120), 5000);
+  }
 }
 
 // ── MODAL PARCELAS ──
