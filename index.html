@@ -452,8 +452,11 @@ header.header{background:var(--royal);height:64px;padding:0 24px;border-bottom:2
 .cfg-pager span{font-size:11px;color:var(--gray);}
 
 /* ════════ VIS LISTA ════════ */
-.vis-row-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr auto;gap:14px;align-items:end;}
-@media(max-width:900px){.vis-row-grid{grid-template-columns:1fr 1fr;}}
+.vis-row-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end;}
+.vis-row-grid .fg{min-width:0;margin-bottom:0;}
+.vis-row-grid input,.vis-row-grid select{min-width:0;}
+.vis-row-grid #f-vis-valor{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.vis-row-grid .fg:last-child{grid-column:1/-1;align-items:flex-end;}
 @media(max-width:600px){.vis-row-grid{grid-template-columns:1fr;}}
 .vis-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--ice2);border:1.5px solid var(--border);border-radius:9px;margin-bottom:5px;font-size:13px;flex-wrap:wrap;}
 .vis-item-tipo{font-weight:700;color:var(--navy);flex:1;min-width:120px;}
