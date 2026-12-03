@@ -302,6 +302,10 @@ header.header{background:var(--navy);height:56px;padding:0 28px;display:flex;ali
 .kt-modal{background:var(--white);border-radius:var(--radius-lg);padding:26px;width:100%;max-width:520px;box-shadow:var(--shadow-hero);max-height:90vh;overflow-y:auto;}
 
 /* ════════ VIS TAG ════════ */
+.ger-vis-inv{display:flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap;line-height:1.6;}
+.ger-vis-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.ger-vis-nome{font-weight:700;color:var(--navy);text-transform:uppercase;font-size:10px;letter-spacing:.03em;}
+.ger-vis-val{margin-left:auto;padding-left:8px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--royal);}
 .vis-tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--ice);color:var(--royal);margin-right:4px;margin-bottom:2px;}
 
 /* ════════ PROGRESS STEP SELECT ════════ */
@@ -1122,7 +1126,7 @@ img,svg{max-width:100%;}
         <thead>
           <tr>
             <th>Acordo</th><th>Trade</th><th>Indústria</th>
-            <th>Tipo de ação</th><th>Valor total</th><th>Valor/parcela</th><th>Parcelas</th><th>Status</th>
+            <th>Tipo de ação</th><th>Investimento por visibilidade</th><th>Valor total</th><th>Valor/parcela</th><th>Parcelas</th><th>Status</th>
           </tr>
         </thead>
         <tbody id="ger-tbody"></tbody>
@@ -2934,9 +2938,25 @@ function renderGerencial() {
   // Tabela
   const tbody = document.getElementById('ger-tbody');
   if (!list.length) {
-    tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--gray)">Nenhum acordo lançado.</td></tr>`;
+    tbody.innerHTML=`<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--gray)">Nenhum acordo lançado.</td></tr>`;
   } else {
+    // Investimento por tipo de visibilidade (Digital, Trade, RH...) de cada acordo
+    const visPorAcordo = {};
+    const visOrdem = [];
+    visibilidades.filter(visVisivelNoPainel).forEach(v=>{
+      const k = v.tipo || 'Sem tipo';
+      if (!visOrdem.includes(k)) visOrdem.push(k);
+      const m = (visPorAcordo[String(v.acordo_id)] = visPorAcordo[String(v.acordo_id)] || {});
+      m[k] = (m[k]||0) + Number(v.valor||0);
+    });
     tbody.innerHTML = list.map(a=>{
+      const vm = visPorAcordo[String(a.id)] || {};
+      const visHtml = Object.keys(vm).length
+        ? Object.keys(vm).sort((x,y)=>visOrdem.indexOf(x)-visOrdem.indexOf(y)).map(k=>{
+            const cor = PALETA_TRADE[visOrdem.indexOf(k) % PALETA_TRADE.length];
+            return `<div class="ger-vis-inv"><span class="ger-vis-dot" style="background:${cor}"></span><span class="ger-vis-nome">${k}</span><span class="ger-vis-val">${fmt(vm[k])}</span></div>`;
+          }).join('')
+        : '<span style="color:var(--gray)">-</span>';
       const valParc = a.qtde_parcelas>0 ? a.valor_total/a.qtde_parcelas : 0;
       return `
       <tr>
@@ -2944,6 +2964,7 @@ function renderGerencial() {
         <td style="font-size:12px;font-weight:700">${a.trade}</td>
         <td style="font-size:12px">${a.industria}</td>
         <td>${a.cat_visibilidade?`<span class="vis-tag">${a.cat_visibilidade}</span>`:'-'}</td>
+        <td>${visHtml}</td>
         <td class="money">${fmt(a.valor_total)}</td>
         <td class="money" style="color:var(--royal)">${fmt(valParc)}</td>
         <td style="font-size:12px;color:var(--gray)">${a.qtde_parcelas}x</td>
