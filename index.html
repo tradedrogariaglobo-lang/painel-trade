@@ -2897,28 +2897,27 @@ function exportarContratos() {
   const rank = t => { const i = prioridade.indexOf(String(t).toUpperCase().trim()); return i<0 ? 99 : i; };
   tipos.sort((x,y)=> rank(x)-rank(y) || String(x).localeCompare(String(y),'pt-BR'));
 
-  // Colunas: 0-4 identificação · 5 Valor total · 6..(5+n) um por tipo · depois "Sem visibilidade" · resto
+  // Colunas: 0-4 identificação · 5 Valor total · 6..(5+n) um por tipo · resto
   const n = tipos.length;
-  const cSem = 6+n, cParc = 7+n;
+  const cParc = 6+n;
   const MONEY = '"R$" #,##0.00';
   const headers = ['Acordo','Nº acordo','Trade','Indústria','Tipo de ação','Valor total',
-                   ...tipos, 'Sem visibilidade lançada',
+                   ...tipos,
                    'Valor/parcela','Parcelas','Status'];
   const rows = list.map(a=>{
     const vm  = visPorAcordo[String(a.id)] || {};
     const tot = Number(a.valor_total||0);
     const q   = Number(a.qtde_parcelas||0);
     const porTipo = tipos.map(t=>vm[t]||0);
-    const sem = Math.round((tot - porTipo.reduce((x,y)=>x+y,0))*100)/100;
     return [a.nome||'', a.n_acordo||'', a.trade||'', a.industria||'', a.cat_visibilidade||'', tot,
-            ...porTipo, sem,
+            ...porTipo,
             q>0 ? tot/q : 0, q, statusLabel(a.status_plano)];
   });
 
   const aoa = [headers, ...rows];
   const ws  = XLSX.utils.aoa_to_sheet(aoa);
   const r   = aoa.length;                       // linha do TOTAL (0-based)
-  const somaCols  = [5, ...tipos.map((t,i)=>6+i), cSem];
+  const somaCols  = [5, ...tipos.map((t,i)=>6+i)];
   const moneyCols = [...somaCols, cParc];
   ws[XLSX.utils.encode_cell({r,c:0})] = {t:'s', v:'TOTAL'};
   somaCols.forEach(c=>{
@@ -2929,7 +2928,7 @@ function exportarContratos() {
   for (let R=1; R<r; R++) moneyCols.forEach(c=>{
     const cell = ws[XLSX.utils.encode_cell({r:R,c})]; if (cell) cell.z = MONEY;
   });
-  ws['!cols'] = [34,12,14,24,20,18,...tipos.map(()=>18),22,18,10,20].map(w=>({wch:w}));
+  ws['!cols'] = [34,12,14,24,20,18,...tipos.map(()=>18),18,10,20].map(w=>({wch:w}));
   ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:headers.length-1}})};
   ws['!freeze'] = {xSplit:0, ySplit:1};
 
