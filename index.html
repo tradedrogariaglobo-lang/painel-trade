@@ -1118,6 +1118,7 @@ img,svg{max-width:100%;}
         <select id="ger-filter-trade" onchange="renderGerencial()" class="ger-table-select">
           <option value="">Todos os trades</option>
         </select>
+        <button class="btn-xls" onclick="exportarContratos()" title="Exportar a tabela de contratos (com os filtros atuais) para Excel">📥 Exportar Excel</button>
       </div>
     </div>
     <div id="ger-contratos-stats"></div>
@@ -2866,6 +2867,70 @@ function exportarInvestimentoVisibilidade() {
   const sufixo = trFilt ? '_'+trFilt.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'_') : '';
   try {
     XLSX.writeFile(wb, `Investimento_por_Visibilidade${sufixo}_${hoje}.xlsx`);
+    toast('✅ Excel exportado!');
+  } catch(e) { console.error(e); toast('Erro ao gerar o Excel.'); }
+}
+
+// ── EXPORTAR EXCEL · TABELA DE CONTRATOS ──
+function exportarContratos() {
+  if (typeof XLSX === 'undefined') { toast('Biblioteca de Excel não carregou. Verifique a conexão.'); return; }
+
+  // mesmos filtros da tabela na tela
+  const trFilt  = document.getElementById('ger-filter-trade')?.value || '';
+  const indFilt = (document.getElementById('ger-search-ind')?.value||'').toUpperCase().trim();
+  const list = acordos.filter(a =>
+    (!trFilt  || a.trade===trFilt) &&
+    (!indFilt || (a.industria||'').toUpperCase().includes(indFilt))
+  );
+  if (!list.length) { toast('Nenhum contrato para exportar.'); return; }
+
+  // investimento por tipo de visibilidade, por acordo
+  const visPorAcordo = {}, tipos = [];
+  visibilidades.filter(visVisivelNoPainel).forEach(v=>{
+    const k = v.tipo || 'Sem tipo';
+    if (!tipos.includes(k)) tipos.push(k);
+    const m = (visPorAcordo[String(v.acordo_id)] = visPorAcordo[String(v.acordo_id)] || {});
+    m[k] = (m[k]||0) + Number(v.valor||0);
+  });
+  tipos.sort((x,y)=>String(x).localeCompare(String(y),'pt-BR'));
+
+  const MONEY = '"R$" #,##0.00';
+  const headers = ['Acordo','Nº acordo','Trade','Indústria','Tipo de ação','Investimento por visibilidade',
+                   'Valor total','Valor/parcela','Parcelas','Status',
+                   ...tipos.map(t=>'Invest. '+t)];
+  const rows = list.map(a=>{
+    const vm = visPorAcordo[String(a.id)] || {};
+    const txt = Object.keys(vm).sort((x,y)=>tipos.indexOf(x)-tipos.indexOf(y))
+      .map(k=>k+': '+fmt(vm[k])).join(' | ');
+    const q = Number(a.qtde_parcelas||0);
+    return [a.nome||'', a.n_acordo||'', a.trade||'', a.industria||'', a.cat_visibilidade||'', txt,
+            Number(a.valor_total||0), q>0 ? Number(a.valor_total||0)/q : 0, q, statusLabel(a.status_plano),
+            ...tipos.map(t=>vm[t]||0)];
+  });
+
+  const aoa = [headers, ...rows];
+  const ws  = XLSX.utils.aoa_to_sheet(aoa);
+  const r   = aoa.length;                       // linha do TOTAL (0-based)
+  const moneyCols = [6,7,...tipos.map((t,i)=>10+i)];
+  ws[XLSX.utils.encode_cell({r,c:0})] = {t:'s', v:'TOTAL'};
+  [6,...tipos.map((t,i)=>10+i)].forEach(c=>{
+    const col = XLSX.utils.encode_col(c);
+    ws[XLSX.utils.encode_cell({r,c})] = {t:'n', v: rows.reduce((sum,row)=>sum+(Number(row[c])||0),0), f:`SUM(${col}2:${col}${r})`, z:MONEY};
+  });
+  const range = XLSX.utils.decode_range(ws['!ref']); range.e.r = r; ws['!ref'] = XLSX.utils.encode_range(range);
+  for (let R=1; R<r; R++) moneyCols.forEach(c=>{
+    const cell = ws[XLSX.utils.encode_cell({r:R,c})]; if (cell) cell.z = MONEY;
+  });
+  ws['!cols'] = [34,12,14,24,20,48,18,18,10,20,...tipos.map(()=>18)].map(w=>({wch:w}));
+  ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:headers.length-1}})};
+  ws['!freeze'] = {xSplit:0, ySplit:1};
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Contratos');
+  const hoje   = new Date().toISOString().slice(0,10);
+  const sufixo = trFilt ? '_'+trFilt.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'_') : '';
+  try {
+    XLSX.writeFile(wb, `Contratos${sufixo}_${hoje}.xlsx`);
     toast('✅ Excel exportado!');
   } catch(e) { console.error(e); toast('Erro ao gerar o Excel.'); }
 }
