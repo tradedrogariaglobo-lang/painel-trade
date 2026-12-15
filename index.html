@@ -4,41 +4,55 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Acordos Trade · Drogaria Globo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23EF3747'/%3E%3Cpath d='M32 47C14 39 16 22 25 21c3-.3 6 1.5 7 4 1-2.500 4-4.300 7-4 9 1 11 18-7 26z' fill='%23fff'/%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;0,900;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
 
 /* ════════ TOKENS ════════ */
 :root {
-  --navy:     #0B2545;
-  --royal:    #1D5FA6;
-  --blue:     #2E86DE;
-  --ice:      #E8F1FB;
-  --ice2:     #F0F6FF;
+  /* ── Paleta Drogaria Globo ── */
+  --navy:     #1D4C86;
+  --royal:    #3A7AC4;
+  --blue:     #6FA1DC;
+  --red:      #EF3747;
+
+  /* ── Superfícies ── */
+  --ice:      #EDF2F8;
+  --ice2:     #F6F9FC;
   --white:    #FFFFFF;
-  --bg:       #EEF4FB;
-  --amber:    #F4A811;
-  --danger:   #E03131;
-  --success:  #1E8A4C;
-  --gray:     #64748B;
-  --gray-lt:  #CBD5E1;
-  --border:   #DDE6F0;
-  --text:     #0B2545;
+  --bg:       #F4F7FB;
 
-  --shadow-card: 0 0 0 2px #1D5FA6, 0 6px 24px rgba(11,37,69,.12);
-  --shadow-sm:   0 0 0 1.5px #2E86DE, 0 3px 12px rgba(11,37,69,.10);
-  --shadow-hero: 0 0 0 3px #0B2545, 0 10px 36px rgba(11,37,69,.22);
+  /* ── Semânticos ── */
+  --amber:    #E69B0A;
+  --danger:   #E03B3B;
+  --success:  #1A7D44;
 
+  /* ── Texto ── */
+  --text:     #1B2B45;
+  --gray:     #6B7B94;
+  --gray-lt:  #C2CFE0;
+  --border:   #E2E9F2;
+
+  /* ── Sombras com cor da marca ── */
+  --shadow-card: 0 1px 3px rgba(29,76,134,.06), 0 4px 16px rgba(29,76,134,.06);
+  --shadow-sm:   0 1px 2px rgba(29,76,134,.05), 0 2px 8px rgba(29,76,134,.05);
+  --shadow-hero: 0 4px 24px rgba(29,76,134,.14);
+  --shadow-up:   0 -1px 8px rgba(29,76,134,.06);
+
+  /* ── Formas ── */
   --radius:   12px;
   --radius-lg:16px;
-  --font: 'Inter', system-ui, sans-serif;
+  --radius-sm:8px;
+  --font: 'Nunito', system-ui, sans-serif;
 }
 
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.5;}
 
 /* ════════ HEADER ════════ */
-.header{background:var(--navy);height:56px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(11,37,69,.35);}
+header.header{background:var(--navy);height:56px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(29,76,134,.2);}
 .h-brand{display:flex;align-items:center;gap:10px;}
 .h-dot{width:9px;height:9px;border-radius:50%;background:var(--blue);}
 .h-title{font-size:15px;font-weight:900;letter-spacing:-.03em;color:#fff;}
@@ -55,20 +69,20 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .container{max-width:1100px;margin:0 auto;padding:28px 20px;}
 
 /* ════════ CARD BASE ════════ */
-.card{background:var(--white);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);overflow:hidden;}
-.card-head{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 13px;border-bottom:1.5px solid var(--ice);}
-.card-title{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--navy);}
-.card-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:var(--ice);color:var(--royal);}
-.card-body{padding:20px 22px;}
+.card{background:var(--white);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);border:1px solid var(--border);overflow:hidden;}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:18px 24px 14px;border-bottom:1px solid var(--border);}
+.card-title{font-size:14px;font-weight:800;letter-spacing:0;text-transform:none;color:var(--navy);}
+.card-badge{font-size:11px;font-weight:600;padding:4px 12px;border-radius:20px;background:var(--ice);color:var(--royal);}
+.card-body{padding:20px 24px;}
 
 /* ════════ META CARD ════════ */
-.meta-card{background:linear-gradient(135deg,var(--navy) 0%,#163a6e 100%);border-radius:var(--radius-lg);box-shadow:var(--shadow-hero);padding:22px 26px;color:#fff;position:relative;overflow:hidden;}
-.meta-card::after{content:'';position:absolute;right:-20px;top:-20px;width:120px;height:120px;border-radius:50%;background:rgba(46,134,222,.15);}
+.meta-card{background:linear-gradient(135deg,var(--navy) 0%,#2F68AD 100%);border-radius:var(--radius-lg);box-shadow:var(--shadow-hero);padding:22px 26px;color:#fff;position:relative;overflow:hidden;}
+.meta-card::after{content:'';position:absolute;right:-20px;top:-20px;width:120px;height:120px;border-radius:50%;background:rgba(58,122,196,.15);}
 .meta-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:6px;}
 .meta-value{font-size:32px;font-weight:900;letter-spacing:-.05em;line-height:1;}
 .meta-sub{font-size:12px;color:rgba(255,255,255,.45);margin-top:6px;}
 .meta-bar-wrap{background:rgba(255,255,255,.12);border-radius:4px;height:6px;margin-top:12px;}
-.meta-bar{height:6px;border-radius:4px;background:linear-gradient(90deg,var(--blue),#5BB3F5);transition:width 1.2s ease;}
+.meta-bar{height:6px;border-radius:4px;background:linear-gradient(90deg,var(--blue),#9CC3EE);transition:width 1.2s ease;}
 .meta-pct{font-size:11px;color:rgba(255,255,255,.5);margin-top:5px;text-align:right;}
 
 /* ════════ GRID ════════ */
@@ -80,20 +94,20 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .mb{margin-bottom:18px;}
 
 /* ════════ FORM ════════ */
-.form-section-title{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--royal);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--ice);display:flex;align-items:center;gap:8px;}
+.form-section-title{font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--royal);margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
 .form-section-title span{background:var(--royal);color:#fff;border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;}
 .fg{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
-.fg label{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gray);}
-.fg input,.fg select,.fg textarea{font-family:var(--font);font-size:14px;color:var(--text);background:var(--ice2);border:1.5px solid var(--border);border-radius:9px;padding:10px 13px;outline:none;width:100%;transition:border-color .15s,box-shadow .15s;}
-.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,134,222,.18);background:#fff;}
+.fg label{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--gray);}
+.fg input,.fg select,.fg textarea{font-family:var(--font);font-size:14px;color:var(--text);background:var(--white);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;outline:none;width:100%;transition:border-color .15s,box-shadow .15s;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--royal);box-shadow:0 0 0 3px rgba(58,122,196,.12);}
 .fg textarea{resize:vertical;min-height:68px;}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
 .form-grid.three{grid-template-columns:1fr 1fr 1fr;}
 .fg.full{grid-column:1/-1;}
 
-.btn{font-family:var(--font);font-size:13px;font-weight:700;border-radius:9px;padding:10px 20px;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:7px;transition:opacity .15s,transform .1s;letter-spacing:.02em;}
+.btn{font-family:var(--font);font-size:13px;font-weight:700;border-radius:var(--radius-sm);padding:10px 20px;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:7px;transition:opacity .15s,transform .1s;letter-spacing:.02em;}
 .btn:active{transform:scale(.98);}
-.btn-primary{background:var(--royal);color:#fff;box-shadow:0 0 0 2px var(--navy),0 4px 14px rgba(29,95,166,.3);}
+.btn-primary{background:var(--royal);color:#fff;box-shadow:0 2px 8px rgba(58,122,196,.25);}
 .btn-primary:hover{opacity:.88;}
 .btn-ghost{background:none;color:var(--gray);border:1.5px solid var(--border);}
 .btn-ghost:hover{background:var(--ice2);}
@@ -124,7 +138,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .pipe-dot{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;position:relative;z-index:1;transition:all .2s;font-size:11px;font-weight:900;color:var(--gray-lt);}
 .pipe-dot.done{background:var(--royal);border-color:var(--royal);color:#fff;}
 .pipe-dot.current{background:var(--amber);border-color:var(--amber);color:#fff;box-shadow:0 0 0 4px rgba(244,168,17,.2);}
-.pipe-label{font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gray);line-height:1.3;}
+.pipe-label{font-size:9px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--gray);line-height:1.3;}
 .pipe-step.done .pipe-label{color:var(--royal);}
 .pipe-step.current .pipe-label{color:var(--amber);}
 .pipe-step::before{content:'';position:absolute;top:14px;left:0;width:50%;height:2px;background:var(--royal);z-index:0;}
@@ -133,8 +147,8 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 
 /* ════════ ACORDO TABLE ════════ */
 .atab{width:100%;border-collapse:collapse;font-size:13px;}
-.atab th{text-align:left;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray);padding:10px 14px;border-bottom:1.5px solid var(--ice);}
-.atab td{padding:11px 14px;border-bottom:1px solid var(--ice);vertical-align:middle;}
+.atab th{text-align:left;font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--gray);padding:12px 16px;border-bottom:1px solid var(--border);}
+.atab td{padding:13px 16px;border-bottom:1px solid var(--ice);vertical-align:middle;}
 .atab tr:last-child td{border-bottom:none;}
 .atab tr:hover td{background:var(--ice2);}
 .atab .money{font-variant-numeric:tabular-nums;font-weight:700;}
@@ -143,19 +157,12 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .icon-btn:hover{background:var(--ice);border-color:var(--blue);}
 .num-edit{cursor:text;border-bottom:1px dashed var(--gray-lt);transition:all .15s;}
 .num-edit:hover{color:var(--royal);border-bottom-color:var(--royal);background:var(--ice);}
-.num-input{font-family:var(--font);font-size:11px;width:92px;padding:2px 6px;border:1.5px solid var(--blue);border-radius:5px;outline:none;color:var(--text);box-shadow:0 0 0 3px rgba(46,134,222,.18);}
-
-/* ════════ PAGAMENTO PARCIAL (lista de acordos) ════════ */
-.pp-cell{display:flex;flex-direction:column;gap:4px;min-width:270px;max-height:112px;overflow-y:auto;padding-right:2px;}
-.pp-row{display:grid;grid-template-columns:22px 1fr 118px;gap:6px;align-items:center;}
-.pp-n{font-size:10px;font-weight:900;color:var(--navy);}
-.pp-row select,.pp-row input[type="date"]{font-family:var(--font);font-size:11px;padding:4px 6px;border:1.5px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);width:100%;outline:none;}
-.pp-row select:focus,.pp-row input[type="date"]:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,134,222,.18);}
+.num-input{font-family:var(--font);font-size:11px;width:110px;padding:2px 6px;border:1.5px solid var(--blue);border-radius:5px;outline:none;color:var(--text);box-shadow:0 0 0 3px rgba(46,134,222,.18);}
 
 /* ════════ KPI MINI ════════ */
 .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
-.kpi-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:16px 18px;}
-.kpi-lbl{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gray);margin-bottom:5px;}
+.kpi-card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow-sm);border:1px solid var(--border);padding:20px 22px;}
+.kpi-lbl{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--gray);margin-bottom:6px;}
 .kpi-val{font-size:24px;font-weight:900;letter-spacing:-.04em;color:var(--navy);line-height:1;}
 .kpi-val.teal{color:var(--success);}
 .kpi-val.red{color:var(--danger);}
@@ -174,14 +181,14 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .prog-fill{height:5px;border-radius:3px;background:linear-gradient(90deg,var(--royal),var(--blue));}
 
 /* ════════ MODAL ════════ */
-.modal-bg{display:none;position:fixed;inset:0;background:rgba(11,37,69,.5);z-index:200;align-items:center;justify-content:center;padding:20px;}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(29,76,134,.5);z-index:200;align-items:center;justify-content:center;padding:20px;}
 .modal-bg.open{display:flex;}
-.modal{background:var(--white);border-radius:var(--radius-lg);padding:26px;width:100%;max-width:560px;box-shadow:var(--shadow-hero);max-height:90vh;overflow-y:auto;}
-.modal-title{font-size:16px;font-weight:900;letter-spacing:-.03em;color:var(--navy);margin-bottom:20px;}
+.modal{background:var(--white);border-radius:var(--radius-lg);padding:28px;width:100%;max-width:560px;box-shadow:0 8px 40px rgba(29,76,134,.16);max-height:90vh;overflow-y:auto;}
+.modal-title{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--navy);margin-bottom:20px;}
 .modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
 
 /* ════════ TOAST ════════ */
-.toast{position:fixed;bottom:22px;right:22px;background:var(--navy);color:#fff;font-size:13px;font-weight:600;padding:12px 20px;border-radius:10px;z-index:9999;opacity:0;transform:translateY(6px);transition:opacity .22s,transform .22s;pointer-events:none;box-shadow:0 0 0 2px var(--blue),0 8px 24px rgba(11,37,69,.3);}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--navy);color:#fff;font-size:13px;font-weight:600;padding:12px 22px;border-radius:var(--radius-sm);z-index:9999;opacity:0;transform:translateY(6px);transition:opacity .22s,transform .22s;pointer-events:none;box-shadow:var(--shadow-hero);}
 .toast.show{opacity:1;transform:translateY(0);}
 
 /* ════════ EMPTY ════════ */
@@ -239,11 +246,11 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .dot-done{background:var(--success);}
 
 .kb-col-body{display:flex;flex-direction:column;gap:8px;padding:10px;min-height:120px;transition:background .15s;border-radius:0 0 12px 12px;}
-.kb-col-body.drag-over{background:rgba(46,134,222,.07);outline:2px dashed var(--blue);border-radius:8px;}
+.kb-col-body.drag-over{background:rgba(58,122,196,.07);outline:2px dashed var(--blue);border-radius:8px;}
 
 /* card de tarefa */
-.kb-card{background:var(--white);border-radius:10px;padding:13px 14px;box-shadow:0 1px 4px rgba(11,37,69,.08),0 0 0 1px var(--border);cursor:pointer;transition:box-shadow .15s,transform .12s;position:relative;}
-.kb-card:hover{box-shadow:0 0 0 2px var(--royal),0 4px 16px rgba(11,37,69,.12);transform:translateY(-1px);}
+.kb-card{background:var(--white);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-sm);border:1px solid var(--border);cursor:pointer;transition:box-shadow .15s,transform .12s;position:relative;}
+.kb-card:hover{box-shadow:0 2px 12px rgba(58,122,196,.14);border-color:var(--royal);transform:translateY(-1px);}
 .kb-card.dragging{opacity:.35;transform:scale(.97);}
 .kb-card-title{font-size:13px;font-weight:700;color:var(--navy);line-height:1.35;margin-bottom:4px;}
 .kb-card-desc{font-size:11px;color:var(--royal);margin-bottom:8px;line-height:1.4;min-height:14px;}
@@ -254,7 +261,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .prio-media {background:#FEF9C3;color:#854D0E;}
 .prio-baixa {background:#DCFCE7;color:#166534;}
 .kb-card-footer{display:flex;align-items:center;justify-content:space-between;}
-.kb-card-trade-tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;}
+.kb-card-trade-tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--ice);color:var(--royal);}
 .kb-card-date{font-size:10px;color:var(--gray);}
 .kb-card-date.late{color:var(--danger);font-weight:700;}
 .kb-card-menu{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--gray-lt);font-size:16px;cursor:pointer;padding:2px 5px;border-radius:5px;line-height:1;font-family:var(--font);}
@@ -275,9 +282,11 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .forn-SANOFI{background:#FDF4FF;color:#581C87;border-color:#C084FC;}
 .forn-default{background:var(--ice);color:var(--royal);border-color:var(--blue);}
 
-.t-LAÍS{background:#E8F1FB;color:#0B2545;}
-.t-LILIA{background:#EDE9FE;color:#5B21B6;}
+.t-LAÍS{background:#E8F1FB;color:#1D4C86;}
 .t-MATHEUS{background:#DCFCE7;color:#166534;}
+.t-JOÃOVITOR{background:#FDE8E8;color:#991B1B;}
+.t-SARA{background:#FEF3C7;color:#854D0E;}
+.ps-sem_info{background:#EEF2F7;color:#60708A;}
 
 /* filtro chips */
 .kb-filter-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
@@ -285,7 +294,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .kb-chip:hover{border-color:var(--royal);color:var(--royal);}
 .kb-chip.active{background:var(--navy);border-color:var(--navy);color:#fff;}
 .kb-chip-sep{width:1px;height:20px;background:var(--border);flex-shrink:0;}
-.kb-add-btn{font-family:var(--font);font-size:12px;font-weight:700;padding:6px 14px;border-radius:8px;background:var(--royal);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;gap:5px;box-shadow:0 0 0 2px var(--navy),0 3px 10px rgba(29,95,166,.25);}
+.kb-add-btn{font-family:var(--font);font-size:12px;font-weight:700;padding:6px 14px;border-radius:8px;background:var(--royal);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;gap:5px;box-shadow:0 0 0 2px var(--navy),0 3px 10px rgba(58,122,196,.25);}
 .kb-add-btn:hover{opacity:.88;}
 .kb-sync{font-size:11px;color:var(--success);font-weight:700;display:flex;align-items:center;gap:4px;}
 .kb-sync::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--success);display:inline-block;}
@@ -296,6 +305,10 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 .kt-modal{background:var(--white);border-radius:var(--radius-lg);padding:26px;width:100%;max-width:520px;box-shadow:var(--shadow-hero);max-height:90vh;overflow-y:auto;}
 
 /* ════════ VIS TAG ════════ */
+.ger-vis-inv{display:flex;align-items:center;gap:6px;font-size:11px;white-space:nowrap;line-height:1.6;}
+.ger-vis-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.ger-vis-nome{font-weight:700;color:var(--navy);text-transform:uppercase;font-size:10px;letter-spacing:.03em;}
+.ger-vis-val{margin-left:auto;padding-left:8px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--royal);}
 .vis-tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--ice);color:var(--royal);margin-right:4px;margin-bottom:2px;}
 
 /* ════════ PROGRESS STEP SELECT ════════ */
@@ -381,7 +394,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
   padding: 5px 12px; cursor: pointer; display: flex; align-items: center; gap: 5px;
   transition: background .15s;
 }
-.parc-toggle-btn:hover { background: #d4e5f9; }
+.parc-toggle-btn:hover { background: #D3E3F5; }
 
 .parc-gap-row td { padding: 4px 10px; background: var(--ice2); }
 .parc-gap-label { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--gray); }
@@ -392,7 +405,290 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
   .form-grid,.form-grid.three{grid-template-columns:1fr;}
   .parcela-preview-item{grid-template-columns:40px 1fr 100px;}
   .parcela-preview-item>*:nth-child(3){display:none;}
-  .parc-table th:nth-child(n+5), .parc-table td:nth-child(n+5) { display:none; }
+  .parc-table-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .parc-table { min-width:640px; }
+}
+
+/* ════════ IDENTIDADE DROGARIA GLOBO ════════ */
+header.header{background:var(--royal);height:64px;padding:0 24px;border-bottom:2px solid var(--red);box-shadow:0 2px 16px rgba(58,122,196,.18);}
+.h-brand{gap:16px;}
+.h-logo{height:42px;width:auto;display:block;flex-shrink:0;}
+.h-sep{height:26px;background:rgba(255,255,255,.4);}
+.h-title{font-size:15px;font-weight:700;letter-spacing:0;opacity:.9;}
+.nav-btn{color:rgba(255,255,255,.7);font-weight:600;font-size:13px;letter-spacing:.01em;border-radius:8px;padding:7px 14px;}
+.nav-btn:hover{background:rgba(255,255,255,.18);color:#fff;}
+.nav-btn.active{background:rgba(255,255,255,.95);color:var(--royal);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+
+.meta-card{background:linear-gradient(145deg,var(--navy) 0%,var(--royal) 55%,#5B9BD5 100%);}
+.meta-card::after{content:'♥';display:flex;align-items:center;justify-content:center;right:18px;top:16px;width:42px;height:42px;background:var(--red);color:#fff;font-size:19px;box-shadow:0 0 0 4px rgba(255,255,255,.18);}
+.meta-value{font-size:28px;padding-right:56px;}
+.meta-label{color:rgba(255,255,255,.65);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;}
+.meta-sub,.meta-pct{color:rgba(255,255,255,.8);}
+.meta-bar-wrap{background:rgba(255,255,255,.22);}
+.meta-bar{background:linear-gradient(90deg,#fff,#A9C9EE);}
+
+.card-title,.modal-title{font-weight:900;}
+.btn,.kb-add-btn,.kb-chip,.parc-toggle-btn{font-weight:800;}
+.btn-primary,.kb-add-btn{background:var(--royal);box-shadow:0 2px 8px rgba(58,122,196,.2);}
+
+.pipe-dot.current{background:var(--red);border-color:var(--red);box-shadow:0 0 0 4px rgba(239,55,71,.2);}
+.pipe-step.current .pipe-label{color:var(--red);}
+.kb-chip.active{background:var(--royal);border-color:var(--royal);}
+.form-section-title span{background:var(--red);}
+.rm-kpi.destaque{background:var(--royal);border-color:var(--royal);}
+.kb-sync{color:var(--success);}
+
+@media(max-width:768px){
+  header.header{height:auto;flex-wrap:wrap;padding:8px 14px;gap:6px;}
+  .h-logo{height:40px;}
+  .h-title{display:none;}
+  .h-sep{display:none;}
+  .h-nav{overflow-x:auto;width:100%;}
+  .nav-btn{white-space:nowrap;padding:7px 12px;}
+}
+
+/* ════════ BUSCA CONFIGURAÇÕES ════════ */
+.cfg-search{font-family:var(--font);font-size:13px;color:var(--text);background:var(--white);
+  border:1.5px solid var(--border);border-radius:9px;padding:8px 12px;outline:none;width:100%;margin-bottom:10px;}
+.cfg-search:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(58,122,196,.18);}
+.cfg-pager{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;}
+.cfg-pager button{font-family:var(--font);font-size:11px;font-weight:700;padding:5px 12px;border-radius:7px;
+  border:1.5px solid var(--border);background:var(--white);color:var(--gray);cursor:pointer;}
+.cfg-pager button:hover{background:var(--ice);}
+.cfg-pager button:disabled{opacity:.4;cursor:default;}
+.cfg-pager span{font-size:11px;color:var(--gray);}
+
+/* ════════ VIS LISTA ════════ */
+.vis-row-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end;}
+.vis-row-grid .fg{min-width:0;margin-bottom:0;}
+.vis-row-grid input,.vis-row-grid select{min-width:0;}
+.vis-row-grid #f-vis-valor{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.vis-row-grid .fg:last-child{grid-column:1/-1;align-items:flex-end;}
+@media(max-width:600px){.vis-row-grid{grid-template-columns:1fr;}}
+.vis-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--ice2);border:1.5px solid var(--border);border-radius:9px;margin-bottom:5px;font-size:13px;flex-wrap:wrap;}
+.vis-item-tipo{font-weight:700;color:var(--navy);flex:1;min-width:120px;}
+.vis-item-periodo{font-size:11px;color:var(--gray);white-space:nowrap;}
+.vis-item-val{font-weight:700;font-variant-numeric:tabular-nums;color:var(--royal);}
+.vis-item-del{background:none;border:none;color:var(--gray);font-size:16px;cursor:pointer;padding:2px 6px;border-radius:5px;}
+.vis-item-del:hover{background:#FEE2E2;color:var(--danger);}
+
+/* ════════ META: BOTÃO EDITAR ════════ */
+.meta-card{position:relative;}
+.meta-edit{position:absolute;top:18px;right:68px;width:30px;height:30px;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;
+  font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .15s;font-family:var(--font);z-index:2;}
+.meta-edit:hover{background:rgba(255,255,255,.3);}
+
+/* ════════ CONFIGURAÇÕES ════════ */
+.cfg-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--white);
+  border:1.5px solid var(--border);border-radius:9px;margin-bottom:7px;}
+.cfg-item-nome{flex:1;font-size:13px;font-weight:700;color:var(--navy);word-break:break-word;}
+.cfg-item-uso{font-size:11px;color:var(--gray);white-space:nowrap;}
+.cfg-add{display:flex;gap:8px;margin-top:12px;}
+.cfg-add input{flex:1;font-family:var(--font);font-size:14px;color:var(--text);background:var(--white);
+  border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;outline:none;}
+.cfg-add input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(58,122,196,.18);}
+.cfg-aviso{font-size:11px;color:var(--gray);margin-top:10px;line-height:1.45;}
+.cfg-lock{text-align:center;padding:50px 20px;}
+.cfg-lock-icon{font-size:34px;margin-bottom:12px;}
+
+/* ════════ REALIZAÇÃO DA CARTEIRA ════════ */
+.rz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.rz-kpi{background:var(--ice2);border:1.5px solid var(--border);border-radius:12px;padding:16px 18px;}
+.rz-kpi.destaque{background:var(--navy);border-color:var(--navy);}
+.rz-lbl{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--gray);margin-bottom:5px;}
+.rz-kpi.destaque .rz-lbl{color:rgba(255,255,255,.5);}
+.rz-val{font-size:23px;font-weight:900;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;color:var(--navy);}
+.rz-kpi.destaque .rz-val{color:#fff;}
+.rz-sub{font-size:11px;color:var(--gray);margin-top:4px;}
+.rz-kpi.destaque .rz-sub{color:rgba(255,255,255,.45);}
+.rz-bar-wrap{background:var(--gray-lt);border-radius:4px;height:9px;margin-top:14px;overflow:hidden;}
+.rz-bar{height:9px;border-radius:4px;transition:width .6s ease;}
+@media(max-width:820px){.rz-grid{grid-template-columns:1fr;}}
+
+/* Faixa de indicadores dentro do card Contratos */
+.ger-contratos-stats{padding:18px 24px;border-bottom:1px solid var(--border);background:var(--ice2);}
+.ger-contratos-stats .rz-grid{gap:12px;}
+.ger-contratos-stats .rz-kpi{padding:13px 16px;background:var(--white);}
+.ger-contratos-stats .rz-kpi.destaque{background:var(--navy);}
+.ger-contratos-stats .rz-val{font-size:19px;}
+@media(max-width:600px){.ger-contratos-stats{padding:14px 16px;}}
+
+/* ════════ PAINEL GERENCIAL V2 ════════ */
+.ger-page{max-width:1200px;margin:0 auto;padding:28px 20px;}
+.ger-page .card{transition:box-shadow .2s ease,transform .15s ease;}
+.ger-page .card:hover{box-shadow:0 4px 20px rgba(29,76,134,.1);transform:translateY(-1px);}
+.ger-kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+.ger-kpi{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);
+  box-shadow:var(--shadow-sm);padding:20px 22px;position:relative;overflow:hidden;
+  transition:box-shadow .2s ease,transform .15s ease;}
+.ger-kpi:hover{box-shadow:0 4px 20px rgba(29,76,134,.1);transform:translateY(-1px);}
+.ger-kpi-icon{position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:16px;}
+.ger-kpi-label{font-size:12px;font-weight:600;color:var(--gray);margin-bottom:8px;}
+.ger-kpi-value{font-size:26px;font-weight:800;letter-spacing:-.03em;color:var(--navy);line-height:1;
+  font-variant-numeric:tabular-nums;}
+.ger-kpi-sub{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;}
+.ger-kpi-pct{font-weight:700;display:inline-flex;align-items:center;gap:3px;}
+.ger-meta-bar{display:flex;align-items:center;gap:14px;background:var(--white);border-radius:var(--radius);
+  border:1px solid var(--border);box-shadow:var(--shadow-sm);padding:16px 22px;margin-bottom:20px;
+  transition:box-shadow .2s ease;}
+.ger-meta-bar:hover{box-shadow:0 4px 20px rgba(29,76,134,.1);}
+.ger-meta-left{flex-shrink:0;}
+.ger-meta-left .ger-kpi-label{margin-bottom:4px;}
+.ger-meta-left .ger-kpi-value{font-size:22px;}
+.ger-meta-mid{flex:1;}
+.ger-meta-track{background:var(--ice);border-radius:6px;height:10px;overflow:hidden;}
+.ger-meta-fill{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--royal),var(--blue));transition:width .8s ease;}
+.ger-meta-info{display:flex;justify-content:space-between;font-size:11px;color:var(--gray);margin-top:5px;}
+.ger-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.ger-grid-2 .card{margin:0;}
+.ger-chart-compact{height:180px;position:relative;}
+.ger-table-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.ger-table-search{font-family:var(--font);font-size:13px;color:var(--text);background:var(--white);
+  border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;outline:none;width:160px;
+  transition:border-color .15s;}
+.ger-table-search:focus{border-color:var(--royal);}
+.ger-table-select{font-family:var(--font);font-size:12px;padding:7px 10px;border:1px solid var(--border);
+  border-radius:var(--radius-sm);background:var(--white);color:var(--gray);cursor:pointer;}
+.btn-xls{font-family:var(--font);font-size:12px;font-weight:700;background:var(--ice);color:var(--royal);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s;}
+.btn-xls:hover{background:#d4e5f9;border-color:var(--blue);}
+.vis-export-row{display:flex;justify-content:flex-end;margin-top:10px;}
+.ger-table-scroll{max-height:380px;overflow-y:auto;overflow-x:auto;border-top:1px solid var(--border);}
+.ger-table-scroll::-webkit-scrollbar{width:6px;}
+.ger-table-scroll::-webkit-scrollbar-track{background:var(--ice);}
+.ger-table-scroll::-webkit-scrollbar-thumb{background:var(--gray-lt);border-radius:3px;}
+.ger-table-scroll::-webkit-scrollbar-thumb:hover{background:var(--gray);}
+.ger-table-scroll .atab th{position:sticky;top:0;background:var(--white);z-index:1;box-shadow:0 1px 0 var(--border);}
+.ger-charts-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px;}
+@media(max-width:820px){
+  .ger-kpi-row{grid-template-columns:repeat(2,1fr);}
+  .ger-grid-2,.ger-charts-row{grid-template-columns:1fr!important;}
+  .ger-meta-bar{flex-direction:column;align-items:stretch;}
+}
+@media(max-width:600px){
+  .ger-kpi-row{grid-template-columns:1fr 1fr;}
+  .ger-kpi-value{font-size:22px;}
+  .ger-table-head{flex-direction:column;align-items:stretch;}
+  .ger-table-search,.ger-table-select{width:100%;}
+}
+
+/* ════════ RESPONSIVO ════════ */
+html{-webkit-text-size-adjust:100%;}
+body{overflow-x:hidden;}
+img,svg{max-width:100%;}
+.card>div[style*="overflow-x"], .parc-table-wrap{-webkit-overflow-scrolling:touch;}
+
+/* ── até 1024px: colunas assimétricas viram uma coluna ── */
+@media(max-width:1024px){
+  .row-1-2,.row-2-1{grid-template-columns:1fr;}
+  .container{padding:20px 16px;}
+  .kb-wrap{padding-bottom:10px;}
+}
+
+/* ── até 820px: tablet em pé ── */
+@media(max-width:820px){
+  .row-2,.row-3{grid-template-columns:1fr;}
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .rm-consolidado{grid-template-columns:repeat(2,1fr);}
+  .card-head{flex-direction:column;align-items:flex-start;gap:10px;}
+  .card-head>div:last-child{width:100%;}
+  .atab{min-width:720px;}
+}
+
+/* ── até 600px: celular ── */
+@media(max-width:600px){
+  header.header{height:auto;padding:10px 14px 12px;flex-direction:column;align-items:stretch;gap:10px;}
+  .h-brand{justify-content:center;gap:12px;}
+  .h-logo{height:38px;}
+  .h-sep,.h-title{display:none;}
+  .h-nav{display:flex;overflow-x:auto;gap:5px;width:100%;-webkit-overflow-scrolling:touch;padding-bottom:2px;}
+  .nav-btn{padding:8px 14px;font-size:12px;text-align:center;white-space:nowrap;flex-shrink:0;}
+
+  .container{padding:16px 12px;}
+  .meta-card{padding:18px;}
+  .meta-value{font-size:25px;padding-right:48px;}
+  .meta-card::after{width:36px;height:36px;font-size:16px;right:14px;top:14px;}
+  .meta-edit{right:58px;top:16px;width:28px;height:28px;}
+
+  /* formulários: 16px evita o zoom automático do iOS */
+  .fg input,.fg select,.fg textarea{font-size:16px;}
+  .form-grid,.form-grid.three{grid-template-columns:1fr;}
+  .btn{width:100%;justify-content:center;}
+  .card-head .btn,.card-head .btn-sm{width:auto;}
+
+  /* cabeçalho do acordo no acompanhamento */
+  .card-head>div:last-child{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}
+  .card-head>div:last-child>div[style*="text-align:right"]{text-align:left!important;flex:1;min-width:84px;}
+  .card-head>div:last-child>.btn{width:100%;justify-content:center;}
+
+  /* pipeline rola na horizontal sem quebrar a página */
+  .pipeline{padding:14px 12px;gap:4px;}
+  .pipe-step{min-width:74px;}
+  .pipe-label{font-size:8px;}
+
+  /* o cabeçalho é alto no celular: rola junto em vez de fixar */
+  header.header{position:static;}
+
+  /* parcelas viram cartões empilhados, sem rolagem lateral */
+  .parc-table-wrap{padding:0 12px 16px;overflow:visible;}
+  .parc-table{min-width:0;display:block;}
+  .parc-table thead{display:none;}
+  .parc-table tbody{display:block;}
+  .parc-table td{display:block;padding:0;border:none;}
+  .parc-table tbody tr:not(.parc-gap-row):not(.parc-totals-row){
+    display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;
+    align-items:center;padding:11px 10px;margin-bottom:6px;
+    border:1.5px solid var(--border);border-radius:10px;}
+  .parc-table tbody tr:not(.parc-gap-row):not(.parc-totals-row) td:nth-child(1){grid-area:1/1;}
+  .parc-table tbody tr:not(.parc-gap-row):not(.parc-totals-row) td:nth-child(2){display:none;}
+  .parc-table tbody tr:not(.parc-gap-row):not(.parc-totals-row) td:nth-child(3){grid-area:1/2;}
+  .parc-table tbody tr:not(.parc-gap-row):not(.parc-totals-row) td:nth-child(7){grid-area:1/3;text-align:right;}
+  .parc-table tbody tr:not(.parc-gap-row):not(.parc-totals-row) td:nth-child(4){grid-area:2/1/auto/3;font-size:13px;}
+  .parc-table tbody tr:not(.parc-gap-row):not(.parc-totals-row) td:nth-child(6){grid-area:2/3;text-align:right;}
+  .parc-table tbody tr:not(.parc-gap-row):not(.parc-totals-row) td:nth-child(5){grid-area:3/1/auto/4;padding-top:6px;border-top:1px solid var(--ice);}
+  .parc-gap-row td{background:var(--ice2);border-radius:7px;padding:7px 10px!important;margin:10px 0 6px;}
+  .parc-totals-row{display:flex;flex-wrap:wrap;gap:4px 12px;background:var(--navy);
+    border-radius:10px;padding:10px 12px;margin-bottom:10px;}
+  .parc-totals-row td{background:none!important;border-radius:0!important;padding:0!important;color:#fff;}
+  .check-info-label{font-size:12px;}
+
+  /* recebimento mensal */
+  .rm-consolidado{grid-template-columns:1fr;}
+  .rm-trade-row{grid-template-columns:1fr 1fr;gap:6px 10px;padding:10px 0;}
+  .rm-trade-row>*{text-align:left!important;}
+  .rm-trade-row.header{display:none;}
+  .rm-trade-row>*:nth-child(n+5){display:block;}
+  .rm-trade-name{grid-column:1/-1;font-size:14px;}
+  .rm-bar-cell{grid-column:1/-1;}
+  /* sem o cabeçalho da tabela, cada número ganha seu rótulo */
+  .rm-trade-row:not(.header)>*:nth-child(3)::before{content:'Previsto';}
+  .rm-trade-row:not(.header)>*:nth-child(4)::before{content:'Recebido';}
+  .rm-trade-row:not(.header)>*:nth-child(5)::before{content:'Saldo';}
+  .rm-trade-row:not(.header)>*:nth-child(6)::before{content:'Checks';}
+  .rm-trade-row:not(.header)>*:nth-child(n+3)::before{
+    display:block;font-size:9px;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--gray);margin-bottom:1px;}
+  #ger-mensal-content>div[style*="padding:4px 0 8px 120px"]{padding-left:0!important;}
+
+  /* kanban */
+  .kb-wrap{gap:12px;}
+  .kb-wrap>div{flex:0 0 86vw!important;}
+  .kb-filter-bar{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;}
+  .kb-add-btn{width:100%;justify-content:center;}
+
+  /* modais */
+  .modal,.kt-modal{padding:18px;max-height:92vh;}
+  .modal-footer{flex-direction:column-reverse;}
+  .modal-footer .btn{width:100%;justify-content:center;}
+  .toast{left:12px;right:12px;bottom:12px;text-align:center;}
+}
+
+/* ── telas muito estreitas ── */
+@media(max-width:380px){
+  .kpi-grid{grid-template-columns:1fr;}
+  .meta-value{font-size:22px;}
 }
 </style>
 </head>
@@ -401,16 +697,16 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 <!-- HEADER -->
 <header class="header">
   <div class="h-brand">
-    <div class="h-dot"></div>
-    <div class="h-title">Acordos Trade</div>
+    <svg class="h-logo" xmlns="http://www.w3.org/2000/svg" viewBox="164 386 752 308" role="img" aria-label="Drogaria Globo – cuidar acima de tudo"> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 401.121094 414.6875 C 401.121094 405.667969 395.417969 399.699219 385.867188 399.699219 L 377.621094 399.699219 L 377.621094 429.5 L 385.867188 429.5 C 395.417969 429.5 401.121094 423.574219 401.121094 414.6875 M 410.230469 414.554688 C 410.230469 428.261719 400.679688 437.414062 386.265625 437.414062 L 369.90625 437.414062 C 369.109375 437.414062 368.667969 436.972656 368.667969 436.265625 L 368.667969 392.933594 C 368.667969 392.226562 369.109375 391.738281 369.90625 391.738281 L 386.265625 391.738281 C 400.679688 391.738281 410.230469 400.847656 410.230469 414.554688 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 427.628906 416.5 L 434.195312 416.5 C 440.230469 416.5 444.1875 413.273438 444.1875 408.277344 C 444.1875 402.792969 440.164062 399.609375 434.261719 399.609375 L 427.628906 399.609375 Z M 453.164062 437.414062 L 445.292969 437.414062 C 444.71875 437.414062 444.1875 437.148438 443.855469 436.617188 L 435.476562 424.371094 L 427.628906 424.371094 L 427.628906 436.265625 C 427.628906 436.96875 427.164062 437.414062 426.457031 437.414062 L 419.914062 437.414062 C 419.117188 437.414062 418.675781 436.96875 418.675781 436.265625 L 418.675781 392.933594 C 418.675781 392.226562 419.117188 391.738281 419.914062 391.738281 L 434.96875 391.738281 C 446.066406 391.738281 453.472656 398.0625 453.472656 408.277344 C 453.472656 414.730469 450.15625 419.683594 444.519531 422.335938 L 454.003906 436 C 454.511719 436.835938 454.136719 437.414062 453.164062 437.414062 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 497.6875 414.6875 C 497.6875 405.976562 491.386719 399.476562 482.941406 399.476562 C 474.296875 399.476562 467.953125 406.066406 467.953125 414.6875 C 467.953125 423.265625 474.296875 429.765625 482.941406 429.765625 C 491.386719 429.765625 497.6875 423.308594 497.6875 414.6875 M 458.777344 414.6875 C 458.777344 401.421875 468.992188 391.164062 482.941406 391.164062 C 496.78125 391.164062 506.839844 401.15625 506.839844 414.6875 C 506.839844 428.039062 496.78125 437.988281 482.941406 437.988281 C 468.992188 437.988281 458.777344 427.863281 458.777344 414.6875 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 554.195312 415.835938 L 554.195312 431.710938 C 554.195312 432.328125 553.996094 432.859375 553.488281 433.214844 C 551.277344 434.804688 546.015625 437.988281 536.796875 437.988281 C 522.582031 437.988281 512.367188 427.820312 512.367188 414.597656 C 512.367188 401.421875 522.582031 391.164062 536.996094 391.164062 C 544.777344 391.164062 549.464844 393.507812 551.675781 394.921875 C 552.316406 395.320312 552.449219 395.894531 552.050781 396.558594 L 549.332031 401.554688 C 548.933594 402.21875 548.359375 402.351562 547.695312 402.039062 C 545.882812 401.070312 542.390625 399.566406 537.371094 399.566406 C 528.351562 399.566406 521.652344 405.535156 521.652344 414.597656 C 521.652344 423.707031 528.683594 429.941406 537.304688 429.941406 C 540.753906 429.941406 543.605469 429.234375 545.75 428.171875 L 545.75 415.835938 C 545.75 415.085938 546.214844 414.6875 546.988281 414.6875 L 552.957031 414.6875 C 553.753906 414.6875 554.195312 415.085938 554.195312 415.835938 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 573.03125 420.964844 L 586.871094 420.964844 L 579.972656 404.472656 Z M 601.285156 437.414062 L 594.320312 437.414062 C 593.679688 437.414062 593.214844 437.105469 592.972656 436.441406 L 589.722656 428.570312 L 570.179688 428.570312 L 566.929688 436.441406 C 566.664062 437.105469 566.199219 437.414062 565.558594 437.414062 L 558.617188 437.414062 C 557.710938 437.414062 557.3125 436.882812 557.644531 436.042969 L 576.65625 392.667969 C 576.855469 392.09375 577.453125 391.738281 578.09375 391.738281 L 581.984375 391.738281 C 582.648438 391.738281 583.15625 392.09375 583.421875 392.667969 L 602.257812 436.042969 C 602.566406 436.882812 602.191406 437.414062 601.285156 437.414062 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 617.246094 416.5 L 623.8125 416.5 C 629.84375 416.5 633.804688 413.273438 633.804688 408.277344 C 633.804688 402.792969 629.78125 399.609375 623.878906 399.609375 L 617.246094 399.609375 Z M 642.757812 437.414062 L 634.910156 437.414062 C 634.335938 437.414062 633.804688 437.148438 633.472656 436.617188 L 625.117188 424.371094 L 617.246094 424.371094 L 617.246094 436.265625 C 617.246094 436.96875 616.800781 437.414062 616.074219 437.414062 L 609.507812 437.414062 C 608.734375 437.414062 608.292969 436.96875 608.292969 436.265625 L 608.292969 392.933594 C 608.292969 392.226562 608.734375 391.738281 609.507812 391.738281 L 624.585938 391.738281 C 635.683594 391.738281 643.089844 398.0625 643.089844 408.277344 C 643.089844 414.730469 639.773438 419.683594 634.136719 422.335938 L 643.621094 436 C 644.128906 436.835938 643.75 437.414062 642.757812 437.414062 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 651.734375 436.265625 L 651.734375 392.933594 C 651.734375 392.226562 652.175781 391.738281 652.972656 391.738281 L 659.515625 391.738281 C 660.222656 391.738281 660.6875 392.226562 660.6875 392.933594 L 660.6875 436.265625 C 660.6875 436.972656 660.222656 437.414062 659.515625 437.414062 L 652.972656 437.414062 C 652.175781 437.414062 651.734375 436.972656 651.734375 436.265625 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 681.996094 420.964844 L 695.816406 420.964844 L 688.941406 404.472656 Z M 710.25 437.414062 L 703.289062 437.414062 C 702.648438 437.414062 702.183594 437.105469 701.9375 436.441406 L 698.6875 428.570312 L 679.148438 428.570312 L 675.898438 436.441406 C 675.632812 437.105469 675.167969 437.414062 674.527344 437.414062 L 667.582031 437.414062 C 666.679688 437.414062 666.28125 436.882812 666.609375 436.042969 L 685.621094 392.667969 C 685.824219 392.09375 686.417969 391.738281 687.0625 391.738281 L 690.949219 391.738281 C 691.613281 391.738281 692.125 392.09375 692.390625 392.667969 L 711.222656 436.042969 C 711.53125 436.882812 711.160156 437.414062 710.25 437.414062 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 281.871094 676.019531 C 281.871094 668.835938 287.714844 663.207031 295.4375 663.207031 C 299.566406 663.207031 302.085938 664.332031 303.695312 665.402344 C 304.230469 665.722656 304.339844 666.207031 303.964844 666.90625 L 302.140625 670.335938 C 301.816406 670.925781 301.28125 670.980469 300.746094 670.710938 C 299.726562 670.121094 298.226562 669.585938 296.242188 669.585938 C 291.953125 669.585938 289.054688 672.265625 289.054688 676.019531 C 289.054688 679.773438 291.898438 682.453125 296.132812 682.453125 C 298.226562 682.453125 299.671875 681.972656 300.800781 681.328125 C 301.390625 681.007812 301.816406 681.113281 302.085938 681.648438 L 303.964844 685.242188 C 304.285156 685.78125 304.175781 686.207031 303.640625 686.582031 C 302.621094 687.28125 299.996094 688.835938 295.4375 688.835938 C 287.554688 688.835938 281.871094 683.257812 281.871094 676.019531 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 333.722656 664.652344 L 333.722656 687.386719 C 333.722656 687.976562 333.347656 688.351562 332.703125 688.351562 L 329.054688 688.351562 C 328.464844 688.351562 328.09375 687.976562 328.039062 687.386719 L 327.878906 685.132812 C 326.429688 687.28125 323.75 688.835938 320.316406 688.835938 C 313.667969 688.835938 308.949219 684.222656 308.949219 677.308594 L 308.949219 664.652344 C 308.949219 664.0625 309.324219 663.6875 309.914062 663.6875 L 314.953125 663.6875 C 315.597656 663.6875 315.972656 664.0625 315.972656 664.652344 L 315.972656 675.910156 C 315.972656 679.613281 318.117188 682.078125 321.175781 682.078125 C 324.660156 682.078125 326.695312 679.398438 326.695312 676.125 L 326.695312 664.652344 C 326.695312 664.0625 327.074219 663.6875 327.660156 663.6875 L 332.703125 663.6875 C 333.347656 663.6875 333.722656 664.0625 333.722656 664.652344 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 340.425781 687.386719 L 340.425781 664.652344 C 340.425781 664.0625 340.800781 663.6875 341.390625 663.6875 L 346.429688 663.6875 C 347.074219 663.6875 347.449219 664.0625 347.449219 664.652344 L 347.449219 687.386719 C 347.449219 687.976562 347.074219 688.351562 346.429688 688.351562 L 341.390625 688.351562 C 340.746094 688.351562 340.425781 687.976562 340.425781 687.386719 M 339.246094 655 C 339.246094 652.375 341.230469 650.605469 343.804688 650.550781 C 346.429688 650.550781 348.46875 652.375 348.46875 655 C 348.46875 657.628906 346.429688 659.449219 343.804688 659.449219 C 341.230469 659.449219 339.246094 657.628906 339.246094 655 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 372.488281 676.019531 C 372.488281 672.375 370.023438 669.585938 366.160156 669.585938 C 362.570312 669.585938 359.835938 672.375 359.835938 676.019531 C 359.835938 679.71875 362.570312 682.453125 366.160156 682.453125 C 370.023438 682.453125 372.488281 679.773438 372.488281 676.019531 M 379.191406 651.035156 L 379.191406 687.386719 C 379.191406 687.976562 378.816406 688.351562 378.171875 688.351562 L 374.417969 688.351562 C 373.828125 688.351562 373.453125 688.03125 373.402344 687.386719 L 373.238281 685.132812 C 371.308594 687.28125 368.519531 688.835938 364.824219 688.835938 C 358.011719 688.835938 352.757812 683.3125 352.757812 676.019531 C 352.757812 668.726562 357.796875 663.207031 364.605469 663.207031 C 367.878906 663.207031 370.453125 664.546875 372.222656 666.476562 L 372.222656 651.035156 C 372.222656 650.445312 372.542969 650.066406 373.1875 650.066406 L 378.171875 650.066406 C 378.816406 650.066406 379.191406 650.445312 379.191406 651.035156 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 404.234375 676.019531 C 404.234375 672.265625 401.765625 669.585938 397.90625 669.585938 C 394.316406 669.585938 391.578125 672.320312 391.578125 676.019531 C 391.578125 679.667969 394.316406 682.453125 397.90625 682.453125 C 401.765625 682.453125 404.285156 679.71875 404.234375 676.019531 M 410.988281 664.652344 L 410.988281 687.386719 C 410.988281 687.976562 410.613281 688.351562 409.96875 688.351562 L 405.734375 688.351562 C 405.089844 688.351562 404.714844 688.03125 404.660156 687.386719 L 404.5 685.027344 C 402.679688 687.226562 399.996094 688.835938 396.351562 688.835938 C 389.539062 688.835938 384.5 683.3125 384.5 676.019531 C 384.5 668.726562 389.703125 663.207031 396.511719 663.207031 C 399.78125 663.207031 402.355469 664.382812 404.234375 666.101562 L 404.394531 664.597656 C 404.449219 664.007812 404.824219 663.6875 405.414062 663.6875 L 409.96875 663.6875 C 410.613281 663.6875 410.988281 664.0625 410.988281 664.652344 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 433.9375 664.332031 L 433.5625 669.265625 C 433.511719 669.960938 433.082031 670.226562 432.4375 670.070312 C 432.0625 669.960938 431.578125 669.90625 430.988281 669.90625 C 427.074219 669.90625 424.660156 672.480469 424.660156 675.964844 L 424.660156 687.386719 C 424.660156 687.976562 424.285156 688.351562 423.695312 688.351562 L 418.65625 688.351562 C 418.011719 688.351562 417.636719 687.976562 417.636719 687.386719 L 417.636719 664.652344 C 417.636719 664.0625 418.011719 663.6875 418.65625 663.6875 L 422.515625 663.6875 C 423.105469 663.6875 423.480469 664.0625 423.535156 664.652344 L 423.75 668.511719 C 424.609375 665.511719 427.664062 663.203125 431.902344 663.203125 C 432.328125 663.203125 432.757812 663.203125 433.132812 663.257812 C 433.722656 663.3125 433.992188 663.742188 433.9375 664.332031 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 467.71875 676.019531 C 467.71875 672.265625 465.253906 669.585938 461.390625 669.585938 C 457.800781 669.585938 455.066406 672.320312 455.066406 676.019531 C 455.066406 679.667969 457.800781 682.453125 461.390625 682.453125 C 465.253906 682.453125 467.773438 679.71875 467.71875 676.019531 M 474.476562 664.652344 L 474.476562 687.386719 C 474.476562 687.976562 474.097656 688.351562 473.457031 688.351562 L 469.21875 688.351562 C 468.578125 688.351562 468.203125 688.03125 468.148438 687.386719 L 467.988281 685.027344 C 466.164062 687.226562 463.484375 688.835938 459.835938 688.835938 C 453.027344 688.835938 447.988281 683.3125 447.988281 676.019531 C 447.988281 668.726562 453.1875 663.207031 460 663.207031 C 463.269531 663.207031 465.84375 664.382812 467.71875 666.101562 L 467.878906 664.597656 C 467.933594 664.007812 468.308594 663.6875 468.898438 663.6875 L 473.457031 663.6875 C 474.097656 663.6875 474.476562 664.0625 474.476562 664.652344 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 479.730469 676.019531 C 479.730469 668.835938 485.574219 663.207031 493.296875 663.207031 C 497.425781 663.207031 499.945312 664.332031 501.554688 665.402344 C 502.089844 665.722656 502.199219 666.207031 501.820312 666.90625 L 500 670.335938 C 499.675781 670.925781 499.140625 670.980469 498.605469 670.710938 C 497.585938 670.121094 496.085938 669.585938 494.101562 669.585938 C 489.8125 669.585938 486.914062 672.265625 486.914062 676.019531 C 486.914062 679.773438 489.757812 682.453125 493.992188 682.453125 C 496.085938 682.453125 497.53125 681.972656 498.660156 681.328125 C 499.25 681.007812 499.675781 681.113281 499.945312 681.648438 L 501.820312 685.242188 C 502.144531 685.78125 502.035156 686.207031 501.5 686.582031 C 500.480469 687.28125 497.855469 688.835938 493.296875 688.835938 C 485.414062 688.835938 479.730469 683.257812 479.730469 676.019531 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 507.183594 687.386719 L 507.183594 664.652344 C 507.183594 664.0625 507.558594 663.6875 508.148438 663.6875 L 513.1875 663.6875 C 513.832031 663.6875 514.207031 664.0625 514.207031 664.652344 L 514.207031 687.386719 C 514.207031 687.976562 513.832031 688.351562 513.1875 688.351562 L 508.148438 688.351562 C 507.503906 688.351562 507.183594 687.976562 507.183594 687.386719 M 506.003906 655 C 506.003906 652.375 507.988281 650.605469 510.5625 650.550781 C 513.1875 650.550781 515.226562 652.375 515.226562 655 C 515.226562 657.628906 513.1875 659.449219 510.5625 659.449219 C 507.988281 659.449219 506.003906 657.628906 506.003906 655 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 562.410156 674.679688 L 562.410156 687.386719 C 562.410156 687.976562 562.039062 688.351562 561.449219 688.351562 L 556.40625 688.351562 C 555.765625 688.351562 555.386719 687.976562 555.386719 687.386719 L 555.386719 675.699219 C 555.386719 672 553.457031 669.53125 550.457031 669.53125 C 547.238281 669.53125 545.148438 672.050781 545.148438 675.589844 L 545.148438 687.386719 C 545.148438 687.976562 544.824219 688.351562 544.183594 688.351562 L 539.144531 688.351562 C 538.5 688.351562 538.121094 687.976562 538.121094 687.386719 L 538.121094 675.699219 C 538.121094 672 536.140625 669.53125 533.242188 669.53125 C 529.867188 669.53125 527.882812 672.214844 527.882812 675.484375 L 527.882812 687.386719 C 527.882812 687.976562 527.507812 688.351562 526.914062 688.351562 L 521.875 688.351562 C 521.230469 688.351562 520.855469 687.976562 520.855469 687.386719 L 520.855469 664.652344 C 520.855469 664.0625 521.230469 663.6875 521.875 663.6875 L 524.933594 663.6875 C 525.523438 663.6875 525.898438 664.0625 525.949219 664.652344 L 526.164062 668.03125 C 527.453125 665.351562 530.617188 663.207031 534.425781 663.207031 C 538.335938 663.207031 541.394531 664.921875 543.214844 667.546875 C 544.71875 665.132812 547.558594 663.207031 551.261719 663.207031 C 557.746094 663.207031 562.410156 667.816406 562.410156 674.679688 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 587.132812 676.019531 C 587.132812 672.265625 584.664062 669.585938 580.804688 669.585938 C 577.214844 669.585938 574.476562 672.320312 574.476562 676.019531 C 574.476562 679.667969 577.214844 682.453125 580.804688 682.453125 C 584.664062 682.453125 587.1875 679.71875 587.132812 676.019531 M 593.886719 664.652344 L 593.886719 687.386719 C 593.886719 687.976562 593.511719 688.351562 592.871094 688.351562 L 588.632812 688.351562 C 587.992188 688.351562 587.613281 688.03125 587.5625 687.386719 L 587.402344 685.027344 C 585.578125 687.226562 582.898438 688.835938 579.25 688.835938 C 572.4375 688.835938 567.398438 683.3125 567.398438 676.019531 C 567.398438 668.726562 572.601562 663.207031 579.410156 663.207031 C 582.679688 663.207031 585.257812 664.382812 587.132812 666.101562 L 587.292969 664.597656 C 587.347656 664.007812 587.722656 663.6875 588.3125 663.6875 L 592.871094 663.6875 C 593.511719 663.6875 593.886719 664.0625 593.886719 664.652344 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 631.367188 676.019531 C 631.367188 672.375 628.902344 669.585938 625.042969 669.585938 C 621.449219 669.585938 618.714844 672.375 618.714844 676.019531 C 618.714844 679.71875 621.449219 682.453125 625.042969 682.453125 C 628.902344 682.453125 631.367188 679.773438 631.367188 676.019531 M 638.070312 651.035156 L 638.070312 687.386719 C 638.070312 687.976562 637.695312 688.351562 637.050781 688.351562 L 633.296875 688.351562 C 632.707031 688.351562 632.332031 688.03125 632.28125 687.386719 L 632.117188 685.132812 C 630.1875 687.28125 627.402344 688.835938 623.699219 688.835938 C 616.890625 688.835938 611.636719 683.3125 611.636719 676.019531 C 611.636719 668.726562 616.675781 663.207031 623.484375 663.207031 C 626.757812 663.207031 629.332031 664.546875 631.101562 666.476562 L 631.101562 651.035156 C 631.101562 650.445312 631.421875 650.066406 632.066406 650.066406 L 637.050781 650.066406 C 637.695312 650.066406 638.070312 650.445312 638.070312 651.035156 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 650.40625 673.445312 L 661.878906 673.445312 L 661.828125 673.285156 C 661.398438 670.65625 659.304688 668.78125 656.519531 668.78125 C 653.40625 668.78125 651.15625 670.441406 650.40625 673.445312 M 668.476562 676.984375 C 668.421875 677.574219 668.097656 677.949219 667.507812 677.949219 L 650.40625 677.949219 C 651.207031 680.847656 653.945312 682.9375 657.695312 682.9375 C 660.484375 682.9375 662.253906 681.917969 663.433594 681.058594 C 663.96875 680.683594 664.453125 680.738281 664.773438 681.328125 L 666.652344 684.652344 C 666.972656 685.1875 666.921875 685.671875 666.4375 686.046875 C 664.773438 687.335938 661.773438 688.835938 656.945312 688.835938 C 649.117188 688.835938 643.378906 683.257812 643.378906 676.019531 C 643.378906 668.835938 648.6875 663.203125 656.25 663.203125 C 663.703125 663.203125 668.527344 668.675781 668.527344 676.074219 C 668.527344 676.394531 668.527344 676.664062 668.476562 676.984375 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 688.527344 679.238281 L 688.527344 669.585938 L 684.507812 669.585938 C 683.863281 669.585938 683.542969 669.210938 683.542969 668.566406 L 683.542969 664.652344 C 683.542969 664.0625 683.863281 663.6875 684.507812 663.6875 L 688.742188 663.6875 L 688.742188 656.179688 C 688.742188 655.589844 689.066406 655.214844 689.707031 655.214844 L 694.535156 655.214844 C 695.175781 655.214844 695.550781 655.589844 695.550781 656.179688 L 695.550781 663.6875 L 703.703125 663.6875 C 704.34375 663.6875 704.722656 664.0625 704.722656 664.652344 L 704.722656 668.566406 C 704.722656 669.210938 704.34375 669.585938 703.703125 669.585938 L 695.550781 669.585938 L 695.550781 678.539062 C 695.550781 681.4375 697.375 682.507812 699.894531 682.507812 C 701.289062 682.507812 702.308594 682.027344 703.058594 681.703125 C 703.648438 681.382812 704.132812 681.488281 704.402344 682.078125 L 706.007812 685.566406 C 706.277344 686.152344 706.117188 686.527344 705.578125 686.957031 C 705.042969 687.332031 702.628906 688.835938 698.285156 688.835938 C 692.230469 688.835938 688.527344 685.402344 688.527344 679.238281 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 734.429688 664.652344 L 734.429688 687.386719 C 734.429688 687.976562 734.050781 688.351562 733.410156 688.351562 L 729.761719 688.351562 C 729.171875 688.351562 728.796875 687.976562 728.742188 687.386719 L 728.582031 685.132812 C 727.136719 687.28125 724.453125 688.835938 721.023438 688.835938 C 714.371094 688.835938 709.65625 684.222656 709.65625 677.308594 L 709.65625 664.652344 C 709.65625 664.0625 710.03125 663.6875 710.621094 663.6875 L 715.660156 663.6875 C 716.304688 663.6875 716.679688 664.0625 716.679688 664.652344 L 716.679688 675.910156 C 716.679688 679.613281 718.824219 682.078125 721.882812 682.078125 C 725.367188 682.078125 727.402344 679.398438 727.402344 676.125 L 727.402344 664.652344 C 727.402344 664.0625 727.777344 663.6875 728.367188 663.6875 L 733.410156 663.6875 C 734.050781 663.6875 734.429688 664.0625 734.429688 664.652344 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 759.46875 676.019531 C 759.46875 672.375 757 669.585938 753.140625 669.585938 C 749.546875 669.585938 746.8125 672.375 746.8125 676.019531 C 746.8125 679.71875 749.546875 682.453125 753.140625 682.453125 C 757 682.453125 759.46875 679.773438 759.46875 676.019531 M 766.171875 651.035156 L 766.171875 687.386719 C 766.171875 687.976562 765.792969 688.351562 765.152344 688.351562 L 761.398438 688.351562 C 760.808594 688.351562 760.433594 688.03125 760.378906 687.386719 L 760.21875 685.132812 C 758.289062 687.28125 755.5 688.835938 751.800781 688.835938 C 744.992188 688.835938 739.734375 683.3125 739.734375 676.019531 C 739.734375 668.726562 744.773438 663.207031 751.585938 663.207031 C 754.855469 663.207031 757.429688 664.546875 759.199219 666.476562 L 759.199219 651.035156 C 759.199219 650.445312 759.523438 650.066406 760.164062 650.066406 L 765.152344 650.066406 C 765.792969 650.066406 766.171875 650.445312 766.171875 651.035156 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 791.050781 676.019531 C 791.050781 672.480469 788.371094 669.585938 784.777344 669.585938 C 781.238281 669.585938 778.503906 672.480469 778.503906 676.019531 C 778.503906 679.613281 781.238281 682.453125 784.777344 682.453125 C 788.371094 682.453125 791.050781 679.613281 791.050781 676.019531 M 771.425781 676.019531 C 771.425781 668.726562 777.378906 663.207031 784.777344 663.207031 C 792.175781 663.207031 798.128906 668.726562 798.128906 676.019531 C 798.128906 683.3125 792.175781 688.835938 784.777344 688.835938 C 777.378906 688.835938 771.425781 683.3125 771.425781 676.019531 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 834.921875 621.007812 C 880.585938 621.007812 911.152344 592.140625 911.152344 546.855469 C 911.152344 502.132812 880.585938 472.886719 834.921875 472.886719 C 789.261719 472.886719 758.695312 502.132812 758.695312 546.855469 C 758.695312 591.382812 786.242188 621.007812 834.921875 621.007812 M 834.921875 586.289062 C 812.847656 586.289062 798.128906 570.253906 798.128906 546.855469 C 798.128906 523.269531 812.847656 507.605469 834.921875 507.605469 C 857 507.605469 871.71875 523.269531 871.71875 546.855469 C 871.71875 570.253906 857 586.289062 834.921875 586.289062 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 658.121094 588.742188 L 658.121094 560.0625 L 681.328125 560.0625 C 694.726562 560.0625 701.140625 564.589844 701.140625 574.402344 C 701.140625 584.214844 694.726562 588.742188 681.328125 588.742188 Z M 630.949219 617.992188 L 681.707031 617.992188 C 720.390625 617.992188 738.691406 605.160156 738.691406 578.175781 C 738.691406 559.683594 728.691406 547.042969 710.765625 543.269531 C 725.105469 538.550781 733.21875 527.042969 733.21875 511.570312 C 733.21875 487.226562 716.046875 475.90625 679.441406 475.90625 L 630.949219 475.90625 C 622.457031 475.90625 619.0625 478.738281 619.0625 486.851562 L 619.0625 607.046875 C 619.0625 614.972656 622.457031 617.992188 630.949219 617.992188 M 658.121094 532.703125 L 658.121094 504.964844 L 678.308594 504.964844 C 690.007812 504.964844 696.613281 509.871094 696.613281 518.738281 C 696.613281 527.609375 690.199219 532.703125 678.6875 532.703125 Z M 658.121094 532.703125 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 369.988281 617.992188 L 416.40625 617.992188 C 424.523438 617.992188 427.539062 614.972656 427.539062 607.046875 L 427.539062 594.78125 C 427.539062 586.289062 424.523438 583.273438 416.40625 583.273438 L 377.160156 583.273438 C 371.121094 583.273438 368.667969 580.820312 368.667969 574.402344 L 368.667969 486.851562 C 368.667969 478.738281 365.648438 475.90625 357.726562 475.90625 L 342.0625 475.90625 C 333.574219 475.90625 330.175781 478.738281 330.175781 486.851562 L 330.175781 578.175781 C 330.175781 607.046875 341.121094 617.992188 369.988281 617.992188 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 243.378906 621.007812 C 278.851562 621.007812 303.003906 607.800781 303.003906 587.613281 L 303.003906 554.96875 C 303.003906 546.855469 300.175781 544.023438 291.683594 544.023438 L 278.097656 544.023438 C 269.605469 544.023438 266.210938 546.855469 266.210938 554.96875 L 266.210938 581.949219 C 261.683594 584.214844 254.320312 585.914062 246.019531 585.914062 C 223.566406 585.914062 208.660156 569.6875 208.660156 545.15625 C 208.660156 522.890625 223.566406 507.984375 246.019531 507.984375 C 256.585938 507.984375 264.511719 511.003906 269.984375 513.457031 C 273.945312 515.152344 276.777344 516.097656 279.417969 516.097656 C 282.25 516.097656 284.136719 515.152344 285.644531 512.324219 C 293.378906 497.792969 295.078125 494.019531 295.078125 490.625 C 295.078125 481.753906 270.929688 472.886719 247.152344 472.886719 C 200.167969 472.886719 168.847656 502.890625 168.847656 546.476562 C 168.847656 593.082031 198.472656 621.007812 243.378906 621.007812 "/> <path fill-rule="nonzero" fill="#EF3747" fill-opacity="1" d="M 513.773438 623.085938 C 556.417969 623.085938 591.699219 588.367188 591.699219 546.855469 C 591.699219 501.566406 560.378906 471.1875 513.773438 471.1875 C 467.164062 471.1875 435.84375 501.566406 435.84375 546.855469 C 435.84375 588.367188 470.5625 623.085938 513.773438 623.085938 "/> <path fill-rule="nonzero" fill="#FFFFFF" fill-opacity="1" d="M 513.773438 587.613281 C 483.769531 574.78125 472.636719 553.648438 472.636719 537.984375 C 472.636719 524.964844 480.375 514.398438 494.335938 514.398438 C 502.261719 514.398438 509.621094 518.929688 513.773438 525.722656 C 517.925781 518.929688 525.28125 514.398438 533.207031 514.398438 C 547.171875 514.398438 554.71875 524.964844 554.71875 537.984375 C 554.71875 553.648438 543.398438 574.78125 513.773438 587.613281 "/> </svg> 
     <div class="h-sep"></div>
-    <div class="h-sub">DROGARIA GLOBO</div>
+    <div class="h-title">Acordos Trade</div>
   </div>
   <nav class="h-nav">
     <button class="nav-btn active" onclick="showPage('lancar')">Lançar Acordo</button>
     <button class="nav-btn" onclick="showPage('kanban')">Kanban</button>
     <button class="nav-btn" onclick="showPage('acompanhar')">Acompanhamento</button>
     <button class="nav-btn" onclick="showPage('gerencial')">Painel Gerencial</button>
+    <button class="nav-btn" onclick="showPage('config')">Configurações</button>
   </nav>
 </header>
 
@@ -440,7 +736,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     <div class="kb-chip-sep"></div>
     <select id="kb-filter-trade" onchange="renderKanban()" style="font-size:11px;padding:5px 9px;border:1.5px solid var(--border);border-radius:20px;background:var(--white);font-family:var(--font);color:var(--gray);font-weight:700;cursor:pointer;">
       <option value="">Todos os trades</option>
-      <option>LAÍS</option><option>LILIA</option><option>MATHEUS</option>
+      <option>LAÍS</option><option>MATHEUS</option><option>JOÃO VITOR</option><option>SARA</option>
     </select>
     <select id="kb-filter-prio" onchange="renderKanban()" style="font-size:11px;padding:5px 9px;border:1.5px solid var(--border);border-radius:20px;background:var(--white);font-family:var(--font);color:var(--gray);font-weight:700;cursor:pointer;">
       <option value="">Toda prioridade</option>
@@ -473,18 +769,14 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
         <label>Trade responsável *</label>
         <select id="kb-trade">
           <option value="">Selecione...</option>
-          <option>LAÍS</option><option>LILIA</option><option>MATHEUS</option>
+          <option>LAÍS</option><option>MATHEUS</option><option>JOÃO VITOR</option><option>SARA</option>
         </select>
       </div>
       <div class="fg">
         <label>Fornecedor</label>
         <select id="kb-forn">
           <option value="">Selecione...</option>
-          <option>ACHE</option><option>OPELLA</option><option>NESTLE</option>
-          <option>KENVUE BEAUTY</option><option>KENVUE CONSUMO</option><option>KENVUE OTC</option>
-          <option>COLGATE</option><option>NIVEA</option><option>EUCERIN</option>
-          <option>ZAMBON</option><option>GRANADO</option><option>UNILEVER</option>
-          <option>HALEON</option><option>SANOFI</option><option>HYPERA OTC</option>
+          <option>ACHE</option><option>APSEN</option><option>ASPEN PHARMA</option><option>BAYER OTC</option><option>BAYER OTC (2025)</option><option>BIC AMAZONIA</option><option>BIM DISTRIBUIDORA</option><option>BIOLAB-SANUS FARMA</option><option>BL INDÚSTRIA OTICA LTDA</option><option>BOIRON</option><option>CIMED</option><option>COLGATE</option><option>CONDOR</option><option>COTY</option><option>DANONE</option><option>DKT DO BRASIL</option><option>EMS GENERICO</option><option>EMS GENÉRICO</option><option>EMS OTC</option><option>EMS PRESCRIÇÃO</option><option>ESSITY</option><option>EUCERIN</option><option>EUROFARMA OTC</option><option>GRANADO FARMACIAS</option><option>GRUPO BOTICARIO</option><option>HALEON</option><option>HASKELL COSMETICOS</option><option>HEBRON</option><option>HISAMITSU</option><option>HYPERA</option><option>HYPERA OTC</option><option>ISDIN</option><option>KENVUE BEAUTY</option><option>KIMBERLY CLARK</option><option>LIBBS</option><option>LOLA</option><option>MAXINUTRI</option><option>MEDLEY GENERICO</option><option>NEO QUÍMICA GENÉRICO</option><option>NESTLE JB</option><option>NIVEA</option><option>NOVA QUÍMICA GENÉRICO</option><option>PRINCIPIA</option><option>PROCTER GAMBLE DO BRASIL (OTC)</option><option>PROCTER OTC</option><option>RECKITT</option><option>SANOFI (OPELLA)</option><option>SOBRAL</option><option>SOFTYS</option><option>SUPLEY</option><option>THERASKIN</option><option>THERASKIN DERMO</option><option>UNICHARM</option><option>UNILEVER</option><option>ZAMBON</option>
           <option value="Geral">Geral (sem fornecedor)</option>
         </select>
       </div>
@@ -508,6 +800,10 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
           <option value="done">Feito</option>
         </select>
       </div>
+      <div class="fg full">
+        <label>Comentários adicionais</label>
+        <textarea id="kb-coment" rows="3" placeholder="Observações, anotações, links..."></textarea>
+      </div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;">
       <button class="btn btn-danger btn-sm" id="kb-del-btn" onclick="deletarKbTarefa()" style="display:none">Excluir</button>
@@ -529,9 +825,10 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 
     <!-- META CARD FIXO -->
     <div class="meta-card">
+      <button class="meta-edit" onclick="abrirEditMeta()" title="Editar meta anual">&#9998;</button>
       <div class="meta-label">Meta anual da carteira</div>
       <div class="meta-value" id="meta-val-lancar">R$ 14.000.000</div>
-      <div class="meta-sub">Acordos trade 2025 · Drogaria Globo</div>
+      <div class="meta-sub">Mapa Trade 2026 · Drogaria Globo</div>
       <div class="meta-bar-wrap">
         <div class="meta-bar" id="meta-bar-lancar" style="width:0%"></div>
       </div>
@@ -552,53 +849,65 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
             <label>Nome do Trade *</label>
             <select id="f-trade" onchange="updateBadge()">
               <option value="">Selecione...</option>
-              <option>LAÍS</option>
-              <option>LILIA</option>
-              <option>MATHEUS</option>
+              <option>LAÍS</option><option>MATHEUS</option><option>JOÃO VITOR</option><option>SARA</option>
             </select>
+          </div>
+          <div class="fg">
+            <label>Nº do acordo</label>
+            <input type="text" id="f-n-acordo" placeholder="Ex: 2946">
           </div>
           <div class="fg">
             <label>Nome do Acordo *</label>
-            <input type="text" id="f-nome" placeholder="Ex: Plano Trade HALEON 2025">
-          </div>
-          <div class="fg">
-            <label>Nº do Acordo</label>
-            <input type="text" id="f-numero" placeholder="Ex: 99999" maxlength="30">
+            <input type="text" id="f-nome" placeholder="Ex: PLANO DE TRADE 2026">
           </div>
           <div class="fg">
             <label>Indústria / Fornecedor *</label>
-            <input type="text" id="f-industria" placeholder="Ex: HALEON, KENVUE...">
+            <input type="text" id="f-industria" list="lista-industrias" placeholder="Ex: HALEON, KENVUE...">
+            <datalist id="lista-industrias"></datalist>
           </div>
           <div class="fg">
             <label>Valor Total do Acordo (R$) *</label>
-            <input type="number" id="f-valor-total" placeholder="0,00" min="0" step="0.01" oninput="gerarParcelas()">
+            <input type="text" id="f-valor-total" class="money-input" placeholder="R$ 0,00" oninput="gerarParcelas()">
           </div>
         </div>
 
-        <div class="form-section-title"><span>2</span> Visibilidade</div>
-        <div class="form-grid three">
+        <div class="form-section-title"><span>2</span> Tipo de ação</div>
+        <div class="form-grid">
           <div class="fg">
-            <label>Categoria de visibilidade *</label>
+            <label>Tipo de ação *</label>
             <select id="f-cat-vis">
               <option value="">Selecione...</option>
-              <option>Treinamento</option>
-              <option>PDV</option>
-              <option>Digital</option>
-              <option>Projetos</option>
-              <option>Ação de Experiência</option>
             </select>
-          </div>
-          <div class="fg">
-            <label>Descrição da visibilidade</label>
-            <input type="text" id="f-visibilidade" placeholder="Ex: Ilha de verão, testeira...">
-          </div>
-          <div class="fg">
-            <label>Valor da visibilidade (R$)</label>
-            <input type="number" id="f-valor-vis" placeholder="0,00" min="0" step="0.01">
           </div>
         </div>
 
-        <div class="form-section-title"><span>3</span> Parcelamento</div>
+        <div class="form-section-title"><span>3</span> Visibilidade</div>
+        <div class="vis-row-grid">
+          <div class="fg">
+            <label>Tipo de visibilidade</label>
+            <select id="f-vis-tipo"><option value="">Selecione...</option></select>
+          </div>
+          <div class="fg">
+            <label>Valor de investimento (R$)</label>
+            <input type="text" id="f-vis-valor" class="money-input" placeholder="R$ 0,00">
+          </div>
+          <div class="fg">
+            <label>Vigência · início</label>
+            <input type="date" id="f-vis-inicio">
+          </div>
+          <div class="fg">
+            <label>Vigência · fim</label>
+            <input type="date" id="f-vis-fim">
+          </div>
+          <div class="fg" style="justify-content:flex-end">
+            <button type="button" class="btn btn-primary btn-sm" onclick="addVisibilidade()">+ Adicionar</button>
+          </div>
+        </div>
+        <div id="vis-lista" style="margin-top:4px"></div>
+        <div id="vis-totalizador" style="display:none;padding:10px 14px;background:var(--ice2);border:1.5px solid var(--border);border-radius:9px;margin-top:8px;font-size:13px;font-weight:700;display:flex;justify-content:space-between">
+        </div>
+
+        <div class="form-section-title"><span>4</span> Parcelamento</div>
         <div class="form-grid">
           <div class="fg">
             <label>Quantidade de parcelas *</label>
@@ -620,13 +929,23 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 
         <!-- Preview das parcelas -->
         <div id="parcelas-preview" style="display:none">
-          <div class="form-section-title" style="margin-top:4px"><span>4</span> Parcelas — Competência, Valor e Status</div>
+          <div class="form-section-title" style="margin-top:4px"><span>5</span> Parcelas — Competência, Valor e Status</div>
           <div class="parcela-preview-list">
             <div class="parcela-preview-item header">
               <div>Nº</div><div>Competência</div><div>Valor (R$)</div><div>Status</div>
             </div>
             <div id="parcelas-items"></div>
           </div>
+        </div>
+
+        <div class="form-section-title"><span>6</span> Acordo</div>
+        <div class="fg">
+          <label style="font-style:italic;font-weight:400;color:var(--gray);text-transform:none;letter-spacing:0;font-size:12px">Subir E-mail com acordo da indústria</label>
+          <input type="file" id="f-planograma" accept="image/*,.pdf" style="font-size:13px;padding:8px 12px">
+        </div>
+        <div class="fg">
+          <label>Observação do acordo</label>
+          <textarea id="f-observacao" rows="2" placeholder="Observações gerais sobre o acordo..."></textarea>
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px">
@@ -643,11 +962,11 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     <div class="card-head">
       <div class="card-title">Acordos lançados</div>
       <div style="display:flex;gap:8px;align-items:center">
-        <select id="filter-trade-list" onchange="renderListaAcordos()" style="font-size:12px;padding:5px 9px;border:1.5px solid var(--border);border-radius:7px;background:var(--white);font-family:var(--font)">
+        <input type="text" id="filter-industria-list" oninput="renderListaAcordos()" placeholder="Buscar indústria..." style="font-size:12px;padding:5px 9px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--white);font-family:var(--font);width:150px">
+        <select id="filter-trade-list" onchange="renderListaAcordos()" style="font-size:12px;padding:5px 9px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--white);font-family:var(--font)">
           <option value="">Todos os trades</option>
-          <option>LAÍS</option><option>LILIA</option><option>MATHEUS</option>
         </select>
-        <button class="btn btn-ghost btn-sm" id="btn-exportar-acordos" onclick="exportarAcordos()" title="Exportar os acordos listados (respeita o filtro de trade)">⬇ Exportar</button>
+        <button class="btn-xls" onclick="exportarAcordosLancados()" title="Exportar os acordos listados (com os filtros atuais) para Excel">📥 Exportar Excel</button>
         <div class="card-badge" id="badge-total-acordos">0 acordos</div>
       </div>
     </div>
@@ -656,7 +975,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
         <thead>
           <tr>
             <th>Acordo</th><th>Trade</th><th>Indústria</th>
-            <th>Categoria Vis.</th><th>Valor total</th><th>Parcelas</th><th>Status</th><th>Pagamento parcial</th><th></th>
+            <th>Tipo de ação</th><th>Valor total</th><th>Parcelas</th><th>Status</th><th></th>
           </tr>
         </thead>
         <tbody id="lista-acordos-tbody"></tbody>
@@ -675,8 +994,9 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 
   <div class="row row-2 mb">
     <div class="meta-card">
+      <button class="meta-edit" onclick="abrirEditMeta()" title="Editar meta anual">&#9998;</button>
       <div class="meta-label">Meta anual da carteira</div>
-      <div class="meta-value">R$ 14.000.000</div>
+      <div class="meta-value" id="meta-val-acomp">R$ 14.000.000</div>
       <div class="meta-sub">Progresso consolidado de todos os trades</div>
       <div class="meta-bar-wrap">
         <div class="meta-bar" id="meta-bar-acomp" style="width:0%"></div>
@@ -692,7 +1012,6 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
           <label>Trade</label>
           <select id="acomp-filter-trade" onchange="renderAcompanhamento()">
             <option value="">Todos</option>
-            <option>LAÍS</option><option>LILIA</option><option>MATHEUS</option>
           </select>
         </div>
         <div class="fg" style="margin:0;flex:1;min-width:130px">
@@ -708,11 +1027,9 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
           </select>
         </div>
         <div class="fg" style="margin:0;flex:1;min-width:130px">
-          <label>Categoria vis.</label>
+          <label>Tipo de ação</label>
           <select id="acomp-filter-cat" onchange="renderAcompanhamento()">
-            <option value="">Todas</option>
-            <option>Treinamento</option><option>PDV</option><option>Digital</option>
-            <option>Projetos</option><option>Ação de Experiência</option>
+            <option value="">Todos</option>
           </select>
         </div>
       </div>
@@ -728,77 +1045,93 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
      PAGE 3 · PAINEL GERENCIAL
 ══════════════════════════════════════ -->
 <div class="page" id="page-gerencial">
-<div class="container">
+<div class="ger-page">
 
-  <!-- META + KPIs -->
-  <div class="row row-1-2 mb">
-    <div class="meta-card">
-      <div class="meta-label">Meta anual da carteira</div>
-      <div class="meta-value">R$ 14.000.000</div>
-      <div class="meta-sub">Base: todos os trades · 2025</div>
-      <div class="meta-bar-wrap">
-        <div class="meta-bar" id="meta-bar-ger" style="width:0%"></div>
-      </div>
-      <div class="meta-pct" id="meta-pct-ger">Calculando...</div>
+  <!-- ══ BARRA DE META ══ -->
+  <div class="ger-meta-bar">
+    <div class="ger-meta-left">
+      <div class="ger-kpi-label">Meta anual</div>
+      <div class="ger-kpi-value" id="meta-val-ger">R$ 14.000.000</div>
     </div>
-    <div class="kpi-grid" id="ger-kpis" style="margin:0;align-content:start"></div>
+    <div class="ger-meta-mid">
+      <div class="ger-meta-track">
+        <div class="ger-meta-fill" id="meta-bar-ger" style="width:0%"></div>
+      </div>
+      <div class="ger-meta-info">
+        <span id="meta-pct-ger">Calculando...</span>
+        <span>Base 2026</span>
+      </div>
+    </div>
+    <div style="flex-shrink:0">
+      <button class="btn btn-ghost btn-sm" onclick="abrirEditMeta()">&#9998; Editar</button>
+    </div>
   </div>
+
+  <!-- ══ 4 KPIs ══ -->
+  <div class="ger-kpi-row" id="ger-kpis"></div>
 
   <!-- ══ RECEBIMENTO MENSAL ══ -->
   <div class="card mb">
     <div class="card-head">
-      <div class="card-title">Recebimento mensal · Previsto × Recebido</div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <select id="ger-mes-sel" onchange="renderRecebimentoMensal()" style="font-size:12px;padding:5px 9px;border:1.5px solid var(--border);border-radius:7px;background:var(--white);font-family:var(--font)">
-          <option value="">Mês de referência...</option>
-          <option>Jan/25</option><option>Fev/25</option><option>Mar/25</option>
-          <option>Abr/25</option><option>Mai/25</option><option>Jun/25</option>
-          <option>Jul/25</option><option>Ago/25</option><option>Set/25</option>
-          <option>Out/25</option><option>Nov/25</option><option>Dez/25</option>
-          <option>Jan/26</option><option>Fev/26</option><option>Mar/26</option>
-          <option>Abr/26</option><option>Mai/26</option><option>Jun/26</option>
-          <option>Jul/26</option><option>Ago/26</option><option>Set/26</option>
-          <option>Out/26</option><option>Nov/26</option><option>Dez/26</option>
-        </select>
-      </div>
+      <div class="card-title">Recebimento mensal</div>
+      <select id="ger-mes-sel" onchange="renderRecebimentoMensal()" class="ger-table-select">
+        <option value="">Mês...</option>
+        <option>Jan/26</option><option>Fev/26</option><option>Mar/26</option><option>Abr/26</option><option>Mai/26</option><option>Jun/26</option><option>Jul/26</option><option>Ago/26</option><option>Set/26</option><option>Out/26</option><option>Nov/26</option><option>Dez/26</option><option>Jan/27</option><option>Fev/27</option><option>Mar/27</option>
+      </select>
     </div>
-    <div id="ger-mensal-content" style="padding:20px 22px">
-      <div style="text-align:center;color:var(--gray);font-size:13px;padding:20px 0">
-        Selecione um mês de referência para ver o recebimento
-      </div>
+    <div id="ger-mensal-content" style="padding:20px 24px">
+      <div style="text-align:center;color:var(--gray);font-size:13px;padding:20px 0">Selecione um mês acima</div>
     </div>
   </div>
 
-  <!-- Por trade -->
-  <div class="card mb">
-    <div class="card-head">
-      <div class="card-title">Realização por trade</div>
-      <div class="card-badge">Contratado × Meta individual</div>
+  <!-- ══ 3 GRÁFICOS COMPACTOS ══ -->
+  <div class="ger-charts-row">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Por trade</div></div>
+      <div class="card-body"><div class="ger-chart-compact"><canvas id="chart-ger-neg"></canvas></div></div>
     </div>
-    <div class="card-body">
-      <div class="chart-wrap" style="height:200px">
-        <canvas id="chart-ger-neg"></canvas>
-      </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Por tipo de ação</div></div>
+      <div class="card-body"><div class="ger-chart-compact"><canvas id="chart-ger-cat"></canvas></div></div>
     </div>
-  </div>
-
-  <!-- Tabela contratos gerencial -->
-  <div class="card mb">
-    <div class="card-head">
-      <div class="card-title">Contratos · Valor total e mensal por parcela</div>
-      <div style="display:flex;gap:8px">
-        <select id="ger-filter-trade" onchange="renderGerencial()" style="font-size:12px;padding:5px 9px;border:1.5px solid var(--border);border-radius:7px;background:var(--white);font-family:var(--font)">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Investimento por visibilidade</div>
+        <select id="ger-vis-trade" onchange="renderGerencial()" class="ger-table-select">
           <option value="">Todos os trades</option>
-          <option>LAÍS</option><option>LILIA</option><option>MATHEUS</option>
         </select>
       </div>
+      <div class="card-body">
+        <div class="ger-chart-compact" style="position:relative">
+          <canvas id="chart-ger-status"></canvas>
+          <div id="ger-vis-empty" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--gray);font-size:12px;line-height:1.5;padding:0 18px">Nenhum investimento de visibilidade lançado ainda.<br>Cadastre em "Lançar Acordo".</div>
+        </div>
+        <div class="vis-export-row">
+          <button class="btn-xls" onclick="exportarInvestimentoVisibilidade()" title="Exportar este painel para Excel">📥 Exportar Excel</button>
+        </div>
+      </div>
     </div>
-    <div style="overflow-x:auto">
+  </div>
+
+  <!-- ══ TABELA COM SCROLL + FILTROS ══ -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">Contratos</div>
+      <div class="ger-table-head">
+        <input type="text" id="ger-search-ind" class="ger-table-search" placeholder="Buscar indústria..." oninput="renderGerencial()">
+        <select id="ger-filter-trade" onchange="renderGerencial()" class="ger-table-select">
+          <option value="">Todos os trades</option>
+        </select>
+        <button class="btn-xls" onclick="exportarContratos()" title="Exportar a tabela de contratos (com os filtros atuais) para Excel">📥 Exportar Excel</button>
+      </div>
+    </div>
+    <div id="ger-contratos-stats"></div>
+    <div class="ger-table-scroll">
       <table class="atab">
         <thead>
           <tr>
             <th>Acordo</th><th>Trade</th><th>Indústria</th>
-            <th>Cat. Vis.</th><th>Valor total</th><th>Valor/parcela</th><th>Parcelas</th><th>Status plano</th>
+            <th>Tipo de ação</th><th>Investimento por visibilidade</th><th>Valor total</th><th>Valor/parcela</th><th>Parcelas</th><th>Status</th>
           </tr>
         </thead>
         <tbody id="ger-tbody"></tbody>
@@ -806,32 +1139,158 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     </div>
   </div>
 
-  <!-- Gráficos -->
-  <div class="row row-2">
+</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE 4 · CONFIGURAÇÕES
+══════════════════════════════════════ -->
+<div class="page" id="page-config">
+<div class="container">
+  <div id="cfg-bloqueado">
     <div class="card">
-      <div class="card-head">
-        <div class="card-title">Acordos por categoria de visibilidade</div>
-      </div>
-      <div class="card-body">
-        <div class="chart-wrap" style="height:200px">
-          <canvas id="chart-ger-cat"></canvas>
-        </div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-head">
-        <div class="card-title">Status do pipeline</div>
-        <div class="card-badge">Distribuição de acordos</div>
-      </div>
-      <div class="card-body">
-        <div class="chart-wrap" style="height:200px">
-          <canvas id="chart-ger-status"></canvas>
-        </div>
+      <div class="cfg-lock">
+        <div class="cfg-lock-icon">&#128274;</div>
+        <div style="font-size:15px;font-weight:900;color:var(--navy);margin-bottom:6px">Área restrita</div>
+        <div style="font-size:13px;color:var(--gray);margin-bottom:18px">As configurações exigem a senha da gerência.</div>
+        <button class="btn btn-primary" onclick="pedirSenha(liberarConfig,'Acessar configurações')">Informar senha</button>
       </div>
     </div>
   </div>
 
+  <div id="cfg-conteudo" style="display:none">
+    <div class="card mb">
+      <div class="card-head">
+        <div class="card-title">Meta anual da carteira</div>
+        <div class="card-badge">Definida pela gerência</div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="fg">
+            <label>Valor da meta (R$)</label>
+            <input type="text" id="cfg-meta" class="money-input" placeholder="R$ 0,00">
+          </div>
+          <div class="fg" style="justify-content:flex-end">
+            <button class="btn btn-primary" onclick="salvarMetaConfig()">Salvar meta</button>
+          </div>
+        </div>
+        <div class="cfg-aviso">Essa meta alimenta a barra de progresso das três telas e a meta individual do gráfico de realização por trade.</div>
+      </div>
+    </div>
+
+    <div class="row row-2 mb">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Trades</div>
+          <div class="card-badge" id="cfg-badge-trades">0</div>
+        </div>
+        <div class="card-body">
+          <div id="cfg-lista-trades"></div>
+          <div class="cfg-add">
+            <input type="text" id="cfg-novo-trade" placeholder="Nome do novo trade">
+            <button class="btn btn-primary" onclick="addItemCfg('trades')">Adicionar</button>
+          </div>
+          <div class="cfg-aviso">Renomear atualiza automaticamente todos os acordos e tarefas vinculados. Só é possível excluir quem não tem nenhum acordo nem tarefa.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Tipos de ação</div>
+          <div class="card-badge" id="cfg-badge-tipos">0</div>
+        </div>
+        <div class="card-body">
+          <div id="cfg-lista-tipos"></div>
+          <div class="cfg-add">
+            <input type="text" id="cfg-novo-tipo" placeholder="Nome do novo tipo de ação">
+            <button class="btn btn-primary" onclick="addItemCfg('tipos')">Adicionar</button>
+          </div>
+          <div class="cfg-aviso">Renomear atualiza todos os acordos que usam o tipo. Só é possível excluir tipos sem acordo vinculado.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb">
+      <div class="card-head">
+        <div class="card-title">Tipos de visibilidade</div>
+        <div class="card-badge" id="cfg-badge-visibilidades">0</div>
+      </div>
+      <div class="card-body">
+        <div id="cfg-lista-visibilidades"></div>
+        <div class="cfg-add">
+          <input type="text" id="cfg-novo-visibilidade" placeholder="Nome do novo tipo de visibilidade">
+          <button class="btn btn-primary" onclick="addItemCfg('visibilidades')">Adicionar</button>
+        </div>
+        <div class="cfg-aviso">Renomear atualiza os acordos que já usam o tipo. Só é possível excluir tipos sem vínculo.</div>
+      </div>
+    </div>
+
+    <div class="card mb">
+      <div class="card-head">
+        <div class="card-title">Indústrias / Fornecedores</div>
+        <div class="card-badge" id="cfg-badge-industrias">0</div>
+      </div>
+      <div class="card-body">
+        <input type="text" class="cfg-search" id="cfg-busca-industria" oninput="renderConfigInd()" placeholder="Buscar indústria...">
+        <div id="cfg-lista-industrias"></div>
+        <div class="cfg-pager" id="cfg-pager-industria"></div>
+        <div class="cfg-add">
+          <input type="text" id="cfg-novo-industria" placeholder="Nome da nova indústria">
+          <button class="btn btn-primary" onclick="addItemCfg('industrias')">Adicionar</button>
+        </div>
+        <div class="cfg-aviso">Renomear atualiza os acordos e as tarefas do Kanban. Só é possível excluir indústrias sem vínculo.</div>
+      </div>
+    </div>
+  </div>
 </div>
+</div>
+
+<!-- MODAL SENHA -->
+<div class="modal-bg" id="modal-senha-bg">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-title" id="modal-senha-titulo">Senha da gerência</div>
+    <div class="fg">
+      <label>Senha</label>
+      <input type="password" id="modal-senha-val" placeholder="Digite a senha" onkeydown="if(event.key==='Enter')confirmarSenha()">
+    </div>
+    <div id="modal-senha-erro" style="display:none;font-size:12px;color:var(--danger);font-weight:700;margin-top:-6px">Senha incorreta.</div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="fecharSenha()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarSenha()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL META -->
+<div class="modal-bg" id="modal-meta-bg">
+  <div class="modal" style="max-width:430px">
+    <div class="modal-title">Editar meta anual da carteira</div>
+    <div class="fg">
+      <label>Valor da meta (R$)</label>
+      <input type="text" id="modal-meta-val" class="money-input" placeholder="R$ 0,00">
+    </div>
+    <div style="font-size:11px;color:var(--gray);line-height:1.45">Vale para toda a carteira e para as três telas do painel.</div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="fecharMeta()">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarMetaModal()">Salvar meta</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RENOMEAR / ADICIONAR -->
+<div class="modal-bg" id="modal-item-bg">
+  <div class="modal" style="max-width:430px">
+    <div class="modal-title" id="modal-item-titulo">Renomear</div>
+    <div class="fg">
+      <label id="modal-item-label">Novo nome</label>
+      <input type="text" id="modal-item-val" onkeydown="if(event.key==='Enter')confirmarItem()">
+    </div>
+    <div id="modal-item-aviso" style="font-size:11px;color:var(--gray);line-height:1.45"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="fecharItem()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarItem()">Confirmar</button>
+    </div>
+  </div>
 </div>
 
 <!-- MODAL STATUS -->
@@ -885,16 +1344,14 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 <script>
 // ══════════════════════════════════════════════
 // SUPABASE CONFIG
-const SUPABASE_URL = 'https://ddbtjrjufkzqeoofsuix.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_w75stKjwiyiKJcvgJ1Nzrw_vFjBInXl';
+const SUPABASE_URL = 'https://qqoflmpaxaugidmhjtfk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_D6quJkC05D89z776jDBHlQ_EmLTWg7x';
 /*
 -- SQL: execute no Supabase SQL Editor
 
--- Nº do acordo (editável). Se a tabela acordos_trade já existe, rode:
-alter table acordos_trade add column if not exists numero_acordo text;
-
 create table if not exists acordos_trade (
   id uuid primary key default gen_random_uuid(),
+  n_acordo text,
   nome text not null,
   industria text not null,
   trade text not null,
@@ -916,6 +1373,8 @@ create table if not exists parcelas_acordo (
   acordo_id uuid references acordos_trade(id) on delete cascade,
   numero int not null,
   competencia text,
+  execucao text,
+  recibo text,
   valor_previsto numeric(14,2) default 0,
   valor_recebido numeric(14,2) default 0,
   status text default 'previsto',
@@ -926,10 +1385,6 @@ create table if not exists parcelas_acordo (
 );
 alter table parcelas_acordo enable row level security;
 create policy "public_all_parcelas" on parcelas_acordo for all using (true) with check (true);
-
--- Pagamento parcial (forma + data de pagamento por parcela). Rode se a tabela já existe:
-alter table parcelas_acordo add column if not exists forma_pagamento text;  -- Transferência | CID | Depósito
-alter table parcelas_acordo add column if not exists data_pagamento date;
 
 -- TABELA 3: KANBAN DE TAREFAS OPERACIONAIS
 create table if not exists kb_tarefas (
@@ -949,11 +1404,61 @@ create policy "public_all_tarefas" on kb_tarefas for all using (true) with check
 */
 // ══════════════════════════════════════════════
 
-const META = 14000000;
+// ── MÁSCARA MONETÁRIA R$ ──
+function fmtMoney(v) {
+  // Recebe número e retorna string R$ 40.000,00
+  if (v == null || isNaN(v)) return 'R$ 0,00';
+  return 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function parseMoney(str) {
+  // Recebe string "R$ 40.000,00" ou "40000.00" e retorna float
+  if (typeof str === 'number') return str;
+  if (!str) return 0;
+  str = String(str).replace(/^R\$\s*/i, '').trim();
+  // Se tem vírgula como decimal (padrão BR): remove pontos de milhar, troca vírgula por ponto
+  if (str.includes(',')) {
+    str = str.replace(/\./g, '').replace(',', '.');
+  }
+  return parseFloat(str) || 0;
+}
+function moneyMask(el) {
+  // Aplica máscara ao digitar em um campo
+  el.addEventListener('input', function() {
+    let raw = this.value.replace(/[^\d]/g, '');
+    if (!raw) { this.value = ''; return; }
+    let num = parseInt(raw, 10) / 100;
+    this.value = fmtMoney(num);
+    this.dispatchEvent(new Event('masked', { bubbles: true }));
+  });
+  el.addEventListener('focus', function() {
+    // seleciona tudo ao focar para facilitar redigitar
+    setTimeout(() => this.select(), 20);
+  });
+}
+function moneyVal(id) {
+  // Retorna o valor numérico de um campo com máscara
+  const el = document.getElementById(id);
+  return el ? parseMoney(el.value) : 0;
+}
+
+// Aplica máscara em todos os campos com classe .money-input ao carregar
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.money-input').forEach(moneyMask);
+});
+
+if (window.Chart) Chart.defaults.font.family = "'Nunito', system-ui, sans-serif";
+let   META = 14000000;
+const SENHA_GERENCIA = 'trade2027';
+const CFG_PADRAO = { meta_anual:14000000, trades:[], tipos:[], industrias:[] };
+let   CFG = JSON.parse(JSON.stringify(CFG_PADRAO));
+let   formVis = [];   // visibilidades do acordo sendo criado
+let   visibilidades = []; // todas do banco
+const PALETA_TRADE = ['#3A7AC4','#1E8A4C','#EF3747','#F4A811','#8B5CF6','#0E7490','#B45309','#60708A'];
+function corTrade(t){ const i = CFG.trades.indexOf(t); return PALETA_TRADE[(i<0?0:i) % PALETA_TRADE.length]; }
 const STEPS = ['Reunião inicial','VB analisado','VB ao Compras','Lojas Smarkett','Acordo criado','Plano Ativo'];
 const STEPS_FULL = ['Reunião inicial com a indústria','VB analisado','VB enviado ao Compras','Lojas reservadas na Smarkett','Criação do Acordo','Plano Trade Ativo'];
-const CAT_COLORS = {'Treinamento':'#1D5FA6','PDV':'#2E86DE','Digital':'#0B2545','Projetos':'#F4A811','Ação de Experiência':'#1E8A4C'};
-const STATUS_COLORS = {'Reunião inicial':'#64748B','VB analisado':'#F4A811','VB ao Compras':'#E07B11','Lojas Smarkett':'#2E86DE','Acordo criado':'#1D5FA6','Plano Ativo':'#1E8A4C'};
+const CAT_COLORS = {'Plano Trade':'#3A7AC4','Convenção':'#EF3747','Globo Run':'#1D4C86','Sazonal / Datas':'#F4A811','Treinamento':'#1E8A4C','Outras ações':'#60708A'};
+const STATUS_COLORS = {'Reunião inicial':'#64748B','VB analisado':'#F4A811','VB ao Compras':'#E07B11','Lojas Smarkett':'#6FA1DC','Acordo criado':'#3A7AC4','Plano Ativo':'#1E8A4C'};
 
 let acordos = [];
 let parcelas = [];
@@ -962,20 +1467,322 @@ let editingParcId = null;
 
 // ── API ──
 const USE_SB = SUPABASE_URL !== 'SEU_URL';
+let writesEmAndamento = 0, ultimaEscrita = 0;
 async function sbFetch(path, opts={}) {
-  const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
-    ...opts,
-    headers: {
-      'apikey': SUPABASE_KEY,
-      'Authorization': 'Bearer ' + SUPABASE_KEY,
-      'Content-Type': 'application/json',
-      'Prefer': opts.prefer || 'return=representation',
-      ...(opts.headers||{})
-    }
+  const escrita = opts.method && opts.method !== 'GET';
+  if (escrita) writesEmAndamento++;
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+      ...opts,
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': opts.prefer || 'return=representation',
+        ...(opts.headers||{})
+      }
+    });
+    if (!r.ok) throw new Error(await r.text());
+    const t = await r.text();
+    return t ? JSON.parse(t) : [];
+  } finally {
+    if (escrita) { writesEmAndamento--; ultimaEscrita = Date.now(); }
+  }
+}
+
+// ══════════════════════════════════════════════
+// CONFIGURAÇÕES (meta, trades, tipos, indústrias)
+// ══════════════════════════════════════════════
+const unicos = arr => [...new Set(arr.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+
+async function loadConfig() {
+  let c = null;
+  if (USE_SB) {
+    try { const r = await sbFetch('configuracoes?chave=eq.geral'); if (r && r[0]) c = r[0].valor; }
+    catch(e) { console.warn('Tabela configuracoes ainda não existe. Usando valores da própria base.', e); }
+  } else {
+    try { c = JSON.parse(localStorage.getItem('cfg_trade') || 'null'); } catch(e) {}
+  }
+  CFG = { ...JSON.parse(JSON.stringify(CFG_PADRAO)), ...(c || {}) };
+  // se alguma lista vier vazia, monta a partir dos acordos já carregados
+  if (!CFG.trades     || !CFG.trades.length)     CFG.trades     = unicos(acordos.map(a=>a.trade));
+  if (!CFG.tipos      || !CFG.tipos.length)      CFG.tipos      = unicos(acordos.map(a=>a.cat_visibilidade));
+  if (!CFG.industrias || !CFG.industrias.length) CFG.industrias = unicos(acordos.map(a=>a.industria));
+  if (!CFG.visibilidades || !CFG.visibilidades.length) CFG.visibilidades = ['PDV','DIGITAL','TREINAMENTO','AÇÕES','AÇÕES DE EXPERIÊNCIA COM SHOPPER'];
+  META = Number(CFG.meta_anual) || 14000000;
+}
+
+async function saveConfig() {
+  CFG.meta_anual = Number(CFG.meta_anual) || 0;
+  META = CFG.meta_anual;
+  if (USE_SB) {
+    await sbFetch('configuracoes', {
+      method:'POST',
+      prefer:'resolution=merge-duplicates,return=representation',
+      body: JSON.stringify({ chave:'geral', valor:CFG, atualizado_em:new Date().toISOString() })
+    });
+  } else {
+    localStorage.setItem('cfg_trade', JSON.stringify(CFG));
+  }
+}
+
+// aplica as listas de configuração em todos os seletores do painel
+function aplicarConfig() {
+  const montar = (lista, primeiro) =>
+    `<option value="">${primeiro}</option>` + lista.map(x=>`<option>${x}</option>`).join('');
+  const set = (id, html) => {
+    const el = document.getElementById(id); if (!el) return;
+    const antes = el.value; el.innerHTML = html;
+    if ([...el.options].some(o => o.value === antes)) el.value = antes;
+  };
+  ['f-trade','kb-trade'].forEach(id => set(id, montar(CFG.trades,'Selecione...')));
+  ['filter-trade-list','acomp-filter-trade','ger-filter-trade','kb-filter-trade','ger-vis-trade']
+    .forEach(id => set(id, montar(CFG.trades,'Todos os trades')));
+  set('f-cat-vis',        montar(CFG.tipos,'Selecione...'));
+  set('acomp-filter-cat', montar(CFG.tipos,'Todos'));
+  set('kb-forn', montar(CFG.industrias,'Selecione...') + '<option value="Geral">Geral (sem fornecedor)</option>');
+  set('f-vis-tipo', montar(CFG.visibilidades,'Selecione...'));
+  const dl = document.getElementById('lista-industrias');
+  if (dl) dl.innerHTML = CFG.industrias.map(x=>`<option value="${x}">`).join('');
+}
+
+// ── MODAL DE SENHA ──
+let senhaCallback = null;
+function pedirSenha(cb, titulo) {
+  senhaCallback = cb;
+  document.getElementById('modal-senha-titulo').textContent = titulo || 'Senha da gerência';
+  document.getElementById('modal-senha-val').value = '';
+  document.getElementById('modal-senha-erro').style.display = 'none';
+  document.getElementById('modal-senha-bg').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-senha-val').focus(), 80);
+}
+function fecharSenha(){ document.getElementById('modal-senha-bg').classList.remove('open'); senhaCallback=null; }
+function confirmarSenha() {
+  const v = document.getElementById('modal-senha-val').value;
+  if (v !== SENHA_GERENCIA) {
+    document.getElementById('modal-senha-erro').style.display = 'block';
+    document.getElementById('modal-senha-val').value = '';
+    return;
+  }
+  const cb = senhaCallback;
+  fecharSenha();
+  if (cb) cb();
+}
+
+// ── EDIÇÃO DA META PELO CARD ──
+function abrirEditMeta(){ pedirSenha(()=>{
+  document.getElementById('modal-meta-val').value = fmtMoney(META);
+  document.getElementById('modal-meta-bg').classList.add('open');
+}, 'Editar meta anual'); }
+function fecharMeta(){ document.getElementById('modal-meta-bg').classList.remove('open'); }
+async function salvarMetaModal() {
+  const v = moneyVal('modal-meta-val');
+  if (!v || v <= 0) { toast('Informe um valor de meta válido.'); return; }
+  try {
+    CFG.meta_anual = v; await saveConfig();
+    fecharMeta(); toast('Meta anual atualizada!');
+    atualizarTudo();
+  } catch(e) { toast('Erro ao salvar a meta. Verifique o Supabase.'); console.error(e); }
+}
+
+function atualizarTudo() {
+  updateMeta();
+  renderListaAcordos();
+  refreshActivePage();
+}
+
+// Re-renderiza a aba que estiver aberta no momento, usando os dados mais
+// recentes. Chamada sempre que os dados terminam de chegar do Supabase,
+// para que uma aba aberta antes do carregamento concluir não fique com
+// números zerados até o usuário mexer em algum filtro.
+function refreshActivePage() {
+  if (document.getElementById('page-kanban')?.classList.contains('active'))     renderKanban();
+  if (document.getElementById('page-acompanhar')?.classList.contains('active')) renderAcompanhamento();
+  if (document.getElementById('page-gerencial')?.classList.contains('active'))  renderGerencial();
+  if (document.getElementById('page-config')?.classList.contains('active') && cfgLiberado) renderConfig();
+}
+
+// ══════════════════════════════════════════════
+// PÁGINA DE CONFIGURAÇÕES
+// ══════════════════════════════════════════════
+let cfgLiberado = false;
+const CFG_META = {
+  trades:        { titulo:'trade',               lista:'cfg-lista-trades',        badge:'cfg-badge-trades',        input:'cfg-novo-trade' },
+  tipos:         { titulo:'tipo de ação',        lista:'cfg-lista-tipos',         badge:'cfg-badge-tipos',         input:'cfg-novo-tipo' },
+  visibilidades: { titulo:'visibilidade',        lista:'cfg-lista-visibilidades', badge:'cfg-badge-visibilidades', input:'cfg-novo-visibilidade' },
+  industrias:    { titulo:'indústria',           lista:'cfg-lista-industrias',    badge:'cfg-badge-industrias',    input:'cfg-novo-industria' }
+};
+
+function liberarConfig() {
+  cfgLiberado = true;
+  document.getElementById('cfg-bloqueado').style.display = 'none';
+  document.getElementById('cfg-conteudo').style.display = 'block';
+  renderConfig();
+}
+
+// quantos acordos / tarefas usam determinado item
+function usosDe(grupo, nome) {
+  if (grupo === 'trades')
+    return acordos.filter(a=>a.trade===nome).length + tarefas.filter(t=>t.trade===nome).length;
+  if (grupo === 'tipos')
+    return acordos.filter(a=>a.cat_visibilidade===nome).length;
+  if (grupo === 'visibilidades')
+    return visibilidades.filter(v=>v.tipo===nome).length;
+  return acordos.filter(a=>a.industria===nome).length + tarefas.filter(t=>t.fornecedor===nome).length;
+}
+
+let cfgIndPag = 0;
+const CFG_IND_PER_PAGE = 5;
+
+function cfgItemHtml(grupo, nome) {
+  const n = usosDe(grupo, nome);
+  const esc = nome.replace(/'/g,"\\'");
+  return `<div class="cfg-item">
+    <div class="cfg-item-nome">${nome}</div>
+    <div class="cfg-item-uso">${n} ${n===1?'uso':'usos'}</div>
+    <button class="icon-btn" title="Renomear" onclick="abrirRenomear('${grupo}','${esc}')">&#9998;</button>
+    <button class="icon-btn" title="Excluir" onclick="removerItemCfg('${grupo}','${esc}')">&#10005;</button>
+  </div>`;
+}
+
+function renderConfig() {
+  if (!cfgLiberado) return;
+  document.getElementById('cfg-meta').value = fmtMoney(META);
+  // trades, tipos, visibilidades: lista simples
+  ['trades','tipos','visibilidades'].forEach(grupo => {
+    const m = CFG_META[grupo];
+    const lista = CFG[grupo] || [];
+    document.getElementById(m.badge).textContent = lista.length + (lista.length===1?' item':' itens');
+    const el = document.getElementById(m.lista);
+    el.innerHTML = lista.length
+      ? lista.map(nome => cfgItemHtml(grupo, nome)).join('')
+      : '<div style="font-size:12px;color:var(--gray);padding:6px 0">Nenhum item cadastrado.</div>';
   });
-  if (!r.ok) throw new Error(await r.text());
-  const t = await r.text();
-  return t ? JSON.parse(t) : [];
+  // indústrias: paginadas com busca
+  renderConfigInd();
+}
+
+function renderConfigInd() {
+  const busca = (document.getElementById('cfg-busca-industria')?.value||'').toUpperCase().trim();
+  const todas = (CFG.industrias || []);
+  const filtradas = busca ? todas.filter(n=>n.toUpperCase().includes(busca)) : todas;
+  const total = filtradas.length;
+  const pages = Math.max(1, Math.ceil(total / CFG_IND_PER_PAGE));
+  cfgIndPag = Math.min(cfgIndPag, pages-1);
+  const start = cfgIndPag * CFG_IND_PER_PAGE;
+  const pagina = filtradas.slice(start, start + CFG_IND_PER_PAGE);
+
+  document.getElementById('cfg-badge-industrias').textContent = todas.length + (todas.length===1?' item':' itens') + (busca?' ('+total+' filtradas)':'');
+  const el = document.getElementById('cfg-lista-industrias');
+  el.innerHTML = pagina.length
+    ? pagina.map(nome => cfgItemHtml('industrias', nome)).join('')
+    : '<div style="font-size:12px;color:var(--gray);padding:6px 0">Nenhuma indústria encontrada.</div>';
+  const pager = document.getElementById('cfg-pager-industria');
+  if (total > CFG_IND_PER_PAGE) {
+    pager.innerHTML = `<button onclick="cfgIndPag=Math.max(0,cfgIndPag-1);renderConfigInd()" ${cfgIndPag===0?'disabled':''}>← Anterior</button>
+      <span>${cfgIndPag+1} de ${pages}</span>
+      <button onclick="cfgIndPag=Math.min(${pages-1},cfgIndPag+1);renderConfigInd()" ${cfgIndPag>=pages-1?'disabled':''}>Próxima →</button>`;
+  } else { pager.innerHTML = ''; }
+}
+
+async function salvarMetaConfig() {
+  const v = moneyVal('cfg-meta');
+  if (!v || v <= 0) { toast('Informe um valor de meta válido.'); return; }
+  try { CFG.meta_anual = v; await saveConfig(); toast('Meta anual atualizada!'); atualizarTudo(); }
+  catch(e) { toast('Erro ao salvar a meta.'); console.error(e); }
+}
+
+// ── adicionar ──
+async function addItemCfg(grupo) {
+  const m = CFG_META[grupo];
+  const campo = document.getElementById(m.input);
+  const nome = campo.value.trim();
+  if (!nome) { toast('Informe um nome.'); return; }
+  if ((CFG[grupo]||[]).some(x => x.toLowerCase() === nome.toLowerCase())) { toast('Esse nome já existe.'); return; }
+  try {
+    CFG[grupo] = unicos([...(CFG[grupo]||[]), nome]);
+    await saveConfig();
+    campo.value = '';
+    aplicarConfig(); renderConfig();
+    toast('Item adicionado!');
+  } catch(e) { toast('Erro ao salvar.'); console.error(e); }
+}
+
+// ── renomear (com cascata nos registros) ──
+let itemEdit = null;
+function abrirRenomear(grupo, nome) {
+  itemEdit = { grupo, nome };
+  const n = usosDe(grupo, nome);
+  document.getElementById('modal-item-titulo').textContent = 'Renomear ' + CFG_META[grupo].titulo;
+  document.getElementById('modal-item-label').textContent = 'Novo nome para "' + nome + '"';
+  document.getElementById('modal-item-val').value = nome;
+  document.getElementById('modal-item-aviso').textContent = n
+    ? `O novo nome será aplicado também nos ${n} registros que usam "${nome}".`
+    : 'Nenhum registro usa esse item no momento.';
+  document.getElementById('modal-item-bg').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-item-val').select(), 80);
+}
+function fecharItem(){ document.getElementById('modal-item-bg').classList.remove('open'); itemEdit=null; }
+
+async function confirmarItem() {
+  if (!itemEdit) return;
+  const { grupo, nome } = itemEdit;
+  const novo = document.getElementById('modal-item-val').value.trim();
+  if (!novo) { toast('Informe um nome.'); return; }
+  if (novo === nome) { fecharItem(); return; }
+  if ((CFG[grupo]||[]).some(x => x.toLowerCase() === novo.toLowerCase())) { toast('Já existe um item com esse nome.'); return; }
+  try {
+    await renomearEmCascata(grupo, nome, novo);
+    CFG[grupo] = unicos((CFG[grupo]||[]).map(x => x === nome ? novo : x));
+    await saveConfig();
+    fecharItem();
+    aplicarConfig(); renderConfig(); atualizarTudo();
+    toast('Renomeado com sucesso!');
+  } catch(e) { toast('Erro ao renomear. Verifique o Supabase.'); console.error(e); }
+}
+
+async function renomearEmCascata(grupo, antigo, novo) {
+  const enc = encodeURIComponent(antigo);
+  if (grupo === 'trades') {
+    if (USE_SB) {
+      await sbFetch('acordos_trade?trade=eq.'+enc,  {method:'PATCH', prefer:'return=minimal', body:JSON.stringify({trade:novo})});
+      await sbFetch('kb_tarefas?trade=eq.'+enc,     {method:'PATCH', prefer:'return=minimal', body:JSON.stringify({trade:novo})});
+      await sbFetch('parcelas_acordo?recebido_por=eq.'+enc, {method:'PATCH', prefer:'return=minimal', body:JSON.stringify({recebido_por:novo})});
+    }
+    acordos.forEach(a => { if (a.trade === antigo) a.trade = novo; });
+    tarefas.forEach(t => { if (t.trade === antigo) t.trade = novo; });
+    parcelas.forEach(p => { if (p.recebido_por === antigo) p.recebido_por = novo; });
+  } else if (grupo === 'tipos') {
+    if (USE_SB) await sbFetch('acordos_trade?cat_visibilidade=eq.'+enc, {method:'PATCH', prefer:'return=minimal', body:JSON.stringify({cat_visibilidade:novo})});
+    acordos.forEach(a => { if (a.cat_visibilidade === antigo) a.cat_visibilidade = novo; });
+  } else if (grupo === 'visibilidades') {
+    if (USE_SB) await sbFetch('visibilidades_acordo?tipo=eq.'+enc, {method:'PATCH', prefer:'return=minimal', body:JSON.stringify({tipo:novo})});
+    visibilidades.forEach(v => { if (v.tipo === antigo) v.tipo = novo; });
+  } else {
+    if (USE_SB) {
+      await sbFetch('acordos_trade?industria=eq.'+enc, {method:'PATCH', prefer:'return=minimal', body:JSON.stringify({industria:novo})});
+      await sbFetch('kb_tarefas?fornecedor=eq.'+enc,   {method:'PATCH', prefer:'return=minimal', body:JSON.stringify({fornecedor:novo})});
+    }
+    acordos.forEach(a => { if (a.industria === antigo) a.industria = novo; });
+    tarefas.forEach(t => { if (t.fornecedor === antigo) t.fornecedor = novo; });
+  }
+  saveLocal();
+}
+
+// ── excluir (só sem vínculo) ──
+async function removerItemCfg(grupo, nome) {
+  const n = usosDe(grupo, nome);
+  if (n > 0) {
+    toast(`"${nome}" está em ${n} registro(s). Renomeie em vez de excluir.`, 3800);
+    return;
+  }
+  if (!confirm(`Excluir "${nome}" da lista de ${CFG_META[grupo].titulo}s?`)) return;
+  try {
+    CFG[grupo] = (CFG[grupo]||[]).filter(x => x !== nome);
+    await saveConfig();
+    aplicarConfig(); renderConfig();
+    toast('Item excluído.');
+  } catch(e) { toast('Erro ao excluir.'); console.error(e); }
 }
 
 // ── LOAD ──
@@ -985,18 +1792,19 @@ async function loadAll() {
     parcelas = JSON.parse(localStorage.getItem('ат_parcelas') || '[]');
     return;
   }
-  try {
-    [acordos, parcelas] = await Promise.all([
-      sbFetch('acordos_trade?order=criado_em.desc'),
-      sbFetch('parcelas_acordo?order=numero.asc')
-    ]);
-  } catch(e) { console.error(e); acordos=[]; parcelas=[]; }
+  const [a, p] = await Promise.all([
+    sbFetch('acordos_trade?order=criado_em.desc'),
+    sbFetch('parcelas_acordo?order=numero.asc')
+  ]);
+  acordos = a; parcelas = p;
+  try { visibilidades = await sbFetch('visibilidades_acordo?order=criado_em.asc'); } catch(e) { /* mantém as atuais */ }
 }
 
 function saveLocal() {
   if (!USE_SB) {
     localStorage.setItem('ат_acordos', JSON.stringify(acordos));
     localStorage.setItem('ат_parcelas', JSON.stringify(parcelas));
+    localStorage.setItem('ат_vis', JSON.stringify(visibilidades));
   }
 }
 
@@ -1038,12 +1846,14 @@ const KB_COLS = [
   { id:'doing', label:'Fazendo',  dot:'dot-doing' },
   { id:'done',  label:'Feito',    dot:'dot-done'  },
 ];
-const FORNECEDORES_KB = ['ACHE','OPELLA','NESTLE','KENVUE BEAUTY','KENVUE CONSUMO','KENVUE OTC','COLGATE','NIVEA','EUCERIN','ZAMBON','GRANADO','UNILEVER','HALEON','SANOFI','HYPERA OTC'];
+const FORNECEDORES_KB = ["ACHE", "APSEN", "ASPEN PHARMA", "BAYER OTC", "BAYER OTC (2025)", "BIC AMAZONIA", "BIM DISTRIBUIDORA", "BIOLAB-SANUS FARMA", "BL INDÚSTRIA OTICA LTDA", "BOIRON", "CIMED", "COLGATE", "CONDOR", "COTY", "DANONE", "DKT DO BRASIL", "EMS GENERICO", "EMS GENÉRICO", "EMS OTC", "EMS PRESCRIÇÃO", "ESSITY", "EUCERIN", "EUROFARMA OTC", "GRANADO FARMACIAS", "GRUPO BOTICARIO", "HALEON", "HASKELL COSMETICOS", "HEBRON", "HISAMITSU", "HYPERA", "HYPERA OTC", "ISDIN", "KENVUE BEAUTY", "KIMBERLY CLARK", "LIBBS", "LOLA", "MAXINUTRI", "MEDLEY GENERICO", "NEO QUÍMICA GENÉRICO", "NESTLE JB", "NIVEA", "NOVA QUÍMICA GENÉRICO", "PRINCIPIA", "PROCTER GAMBLE DO BRASIL (OTC)", "PROCTER OTC", "RECKITT", "SANOFI (OPELLA)", "SOBRAL", "SOFTYS", "SUPLEY", "THERASKIN", "THERASKIN DERMO", "UNICHARM", "UNILEVER", "ZAMBON"];
+
+const PRIO_DEMO = ['alta','media','baixa'];
 
 // CRUD Supabase / localStorage para tarefas
 async function loadTarefas() {
   if (!USE_SB) { tarefas = JSON.parse(localStorage.getItem('kb_tarefas')||'[]'); return; }
-  try { tarefas = await sbFetch('kb_tarefas?order=criado_em.desc'); } catch(e){ tarefas=[]; }
+  tarefas = await sbFetch('kb_tarefas?order=criado_em.desc');
 }
 async function insertTarefa(d) {
   if (!USE_SB) {
@@ -1143,7 +1953,7 @@ function renderKanban() {
 function kbCardHtml(t) {
   const late = isLateKb(t.data) && t.status !== 'done';
   const pLbl = {alta:'● alta', media:'● media', baixa:'● baixa'}[t.prioridade] || '';
-  const tradeCls = `t-${(t.trade||'').toUpperCase()}`;
+  const tradeCls = `t-${(t.trade||'').toUpperCase().replace(/\s+/g,'')}`;
   return `
   <div class="kb-card" id="kbc-${t.id}" draggable="true"
     ondragstart="kbDragStart(event,'${t.id}')"
@@ -1152,6 +1962,7 @@ function kbCardHtml(t) {
     <button class="kb-card-menu" onclick="event.stopPropagation();openKbModal('${t.id}')">···</button>
     <div class="kb-card-title">${t.titulo}</div>
     ${t.descricao ? `<div class="kb-card-desc">${t.descricao}</div>` : '<div class="kb-card-desc"></div>'}
+    ${t.comentarios ? `<div style="font-size:10px;color:var(--gray);margin-bottom:6px;line-height:1.35;border-left:2px solid var(--border);padding-left:6px">${t.comentarios.length>80?t.comentarios.slice(0,80)+'…':t.comentarios}</div>` : ''}
     <div class="kb-card-tags">
       ${t.fornecedor ? `<span class="kb-forn-tag ${kbFornCls(t.fornecedor)}">${t.fornecedor}</span>` : ''}
       ${t.prioridade ? `<span class="kb-prio prio-${t.prioridade}">${pLbl}</span>` : ''}
@@ -1193,6 +2004,7 @@ function openKbModal(id) {
   document.getElementById('kb-prio').value    = t?.prioridade|| 'media';
   document.getElementById('kb-data').value    = t?.data      || '';
   document.getElementById('kb-status').value  = t?.status    || 'todo';
+  document.getElementById('kb-coment').value  = t?.comentarios || '';
   document.getElementById('kb-del-btn').style.display = t ? 'inline-flex' : 'none';
   document.getElementById('kb-modal-bg').classList.add('open');
 }
@@ -1210,6 +2022,7 @@ async function salvarKbTarefa() {
     prioridade:  document.getElementById('kb-prio').value,
     data:        document.getElementById('kb-data').value,
     status:      document.getElementById('kb-status').value,
+    comentarios: document.getElementById('kb-coment').value.trim(),
   };
   try {
     if (kbEditId) { await updateTarefa(kbEditId,d); toast('Tarefa atualizada!'); }
@@ -1240,17 +2053,24 @@ document.getElementById('kb-modal-bg').addEventListener('click',e=>{
   if(e.target===document.getElementById('kb-modal-bg')) closeKbModal();
 });
 
+function carregarDemoTarefas() {
+  tarefas = [];  // quadro inicia vazio · as tarefas são criadas pela equipe
+}
+
 // ── NAVIGATION ──
 let chartNeg=null, chartCat=null, chartStatus=null;
 function showPage(id) {
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
-  event.currentTarget.classList.add('active');
+  if (typeof event !== 'undefined' && event?.currentTarget) event.currentTarget.classList.add('active');
+  else { const btns=[...document.querySelectorAll('.nav-btn')]; const i=['lancar','kanban','acompanhar','gerencial','config'].indexOf(id); if(btns[i]) btns[i].classList.add('active'); }
   if (id==='kanban')     renderKanban();
   if (id==='acompanhar') renderAcompanhamento();
   if (id==='gerencial')  renderGerencial();
+  if (id==='config')     { if (cfgLiberado) renderConfig(); }
   updateMeta();
+  refreshData();
 }
 
 // ── META ──
@@ -1260,9 +2080,57 @@ function updateMeta() {
   ['lancar','acomp','ger'].forEach(k => {
     const bar = document.getElementById('meta-bar-'+k);
     const lbl = document.getElementById('meta-pct-'+k);
+    const val = document.getElementById('meta-val-'+k);
+    if (val) val.textContent = 'R$ ' + Number(META).toLocaleString('pt-BR');
     if (bar) bar.style.width = pct.toFixed(1)+'%';
     if (lbl) lbl.textContent = fmt(total,true)+' contratados · '+pct.toFixed(1)+'% da meta';
+    // Gerencial: meta compacta
+    if (k === 'ger' && lbl) lbl.textContent = fmt(total,true)+' de '+fmt(META,true)+' · '+pct.toFixed(1)+'%';
   });
+}
+
+// ── VISIBILIDADES DO FORMULÁRIO ──
+function addVisibilidade() {
+  const tipo    = document.getElementById('f-vis-tipo').value;
+  const val     = moneyVal('f-vis-valor');
+  const inicio  = document.getElementById('f-vis-inicio').value;
+  const fim     = document.getElementById('f-vis-fim').value;
+  if (!tipo) { toast('Selecione um tipo de visibilidade.'); return; }
+  if (val <= 0) { toast('Informe o valor de investimento.'); return; }
+  if (inicio && fim && fim < inicio) { toast('A data final da vigência não pode ser anterior à inicial.'); return; }
+  formVis.push({ tipo, valor: val, vigencia_inicio: inicio || '', vigencia_fim: fim || '' });
+  document.getElementById('f-vis-tipo').value = '';
+  document.getElementById('f-vis-valor').value = '';
+  document.getElementById('f-vis-inicio').value = '';
+  document.getElementById('f-vis-fim').value = '';
+  renderFormVis();
+}
+function removeVisibilidade(i) { formVis.splice(i,1); renderFormVis(); }
+function fmtDataBRCurta(d) { if (!d) return ''; const [y,m,dia] = d.split('-'); return `${dia}/${m}/${y}`; }
+function renderFormVis() {
+  const el = document.getElementById('vis-lista');
+  const tot = document.getElementById('vis-totalizador');
+  const valorAcordo = moneyVal('f-valor-total');
+  const somaVis = formVis.reduce((s,v)=>s+v.valor,0);
+  el.innerHTML = formVis.map((v,i) => {
+    const periodo = (v.vigencia_inicio || v.vigencia_fim)
+      ? `${fmtDataBRCurta(v.vigencia_inicio) || '?'} a ${fmtDataBRCurta(v.vigencia_fim) || '?'}`
+      : '';
+    return `<div class="vis-item">
+      <div class="vis-item-tipo">${v.tipo}</div>
+      ${periodo ? `<div class="vis-item-periodo">${periodo}</div>` : ''}
+      <div class="vis-item-val">${fmt(v.valor)}</div>
+      <button class="vis-item-del" onclick="removeVisibilidade(${i})">&times;</button>
+    </div>`;
+  }).join('');
+  if (formVis.length) {
+    const ok = Math.abs(somaVis - valorAcordo) < 0.02;
+    const cor = ok ? 'var(--success)' : 'var(--danger)';
+    tot.style.display = 'flex';
+    tot.innerHTML = `<span>Soma das visibilidades: <span style="color:${cor}">${fmt(somaVis)}</span></span>
+      <span>Valor do acordo: ${fmt(valorAcordo)}</span>
+      ${ok ? '<span style="color:var(--success)">✓ OK</span>' : '<span style="color:var(--danger)">✗ Divergente</span>'}`;
+  } else { tot.style.display = 'none'; }
 }
 
 // ── BADGE FORM ──
@@ -1272,10 +2140,10 @@ function updateBadge() {
 }
 
 // ── GERAR PARCELAS ──
-const MESES = ['Jan/25','Fev/25','Mar/25','Abr/25','Mai/25','Jun/25','Jul/25','Ago/25','Set/25','Out/25','Nov/25','Dez/25','Jan/26','Fev/26','Mar/26','Abr/26','Mai/26','Jun/26','Jul/26','Ago/26','Set/26','Out/26','Nov/26','Dez/26'];
+const MESES = ["Jan/26", "Fev/26", "Mar/26", "Abr/26", "Mai/26", "Jun/26", "Jul/26", "Ago/26", "Set/26", "Out/26", "Nov/26", "Dez/26", "Jan/27", "Fev/27", "Mar/27"];
 function gerarParcelas() {
   const qtde = parseInt(document.getElementById('f-qtde-parcelas').value)||0;
-  const total = parseFloat(document.getElementById('f-valor-total').value)||0;
+  const total = moneyVal('f-valor-total');
   const prev = document.getElementById('parcelas-preview');
   const items = document.getElementById('parcelas-items');
   if (!qtde) { prev.style.display='none'; return; }
@@ -1294,19 +2162,21 @@ function gerarParcelas() {
         <select id="parc-comp-${i}">${mesOpts}</select>
       </div>
       <div class="pi-val">
-        <input type="number" id="parc-val-${i}" value="${valParcela.toFixed(2)}" min="0" step="0.01" placeholder="Valor">
+        <input type="text" id="parc-val-${i}" value="${fmtMoney(valParcela)}" class="money-input" placeholder="R$ 0,00">
       </div>
       <div class="pi-status">
         <select id="parc-status-${i}">
-          <option value="previsto">Previsto</option>
+          <option value="previsto">A receber</option>
           <option value="recebido">Recebido</option>
           <option value="parcial">Parcial</option>
-          <option value="atrasado">Atrasado</option>
+          <option value="atrasado">Em aberto</option>
+          <option value="sem_info">Sem registro</option>
         </select>
       </div>
     </div>`;
   }
   items.innerHTML = html;
+  items.querySelectorAll('.money-input').forEach(moneyMask);
 }
 
 // ── SALVAR ACORDO ──
@@ -1314,7 +2184,7 @@ async function salvarAcordo() {
   const trade   = document.getElementById('f-trade').value;
   const nome    = document.getElementById('f-nome').value.trim();
   const indus   = document.getElementById('f-industria').value.trim();
-  const total   = parseFloat(document.getElementById('f-valor-total').value)||0;
+  const total   = moneyVal('f-valor-total');
   const qtde    = parseInt(document.getElementById('f-qtde-parcelas').value)||0;
   const cat     = document.getElementById('f-cat-vis').value;
 
@@ -1322,14 +2192,46 @@ async function salvarAcordo() {
     toast('Preencha os campos obrigatórios (*)'); return;
   }
 
+  // Validar visibilidades se houver alguma
+  if (formVis.length) {
+    const somaVis = formVis.reduce((s,v)=>s+v.valor,0);
+    if (Math.abs(somaVis - total) >= 0.02) {
+      toast('A soma das visibilidades ('+fmt(somaVis)+') diverge do valor total do acordo ('+fmt(total)+'). Ajuste antes de salvar.');
+      return;
+    }
+  }
+
+  // Upload de planograma
+  let planograma_url = '', planograma_nome = '';
+  const fileInput = document.getElementById('f-planograma');
+  if (fileInput && fileInput.files.length) {
+    const file = fileInput.files[0];
+    planograma_nome = file.name;
+    if (USE_SB) {
+      try {
+        const ext = file.name.split('.').pop();
+        const path = 'acordos/' + uid() + '.' + ext;
+        const resp = await fetch(SUPABASE_URL+'/storage/v1/object/planogramas/'+path, {
+          method:'POST',
+          headers: { 'apikey':SUPABASE_KEY, 'Authorization':'Bearer '+SUPABASE_KEY, 'Content-Type':file.type },
+          body: file
+        });
+        if (!resp.ok) throw new Error(await resp.text());
+        planograma_url = SUPABASE_URL+'/storage/v1/object/public/planogramas/'+path;
+      } catch(e) { console.error('Upload falhou:',e); toast('Erro ao enviar planograma. Acordo será salvo sem o arquivo.'); }
+    }
+  }
+
   const acordo = {
     id: uid(),
+    n_acordo: document.getElementById('f-n-acordo').value.trim(),
     nome, industria: indus, trade,
-    numero_acordo: document.getElementById('f-numero').value.trim(),
+    planograma_url, planograma_nome,
+    observacao: document.getElementById('f-observacao').value.trim(),
     valor_total: total, qtde_parcelas: qtde,
     cat_visibilidade: cat,
-    visibilidade: document.getElementById('f-visibilidade').value.trim(),
-    valor_visibilidade: parseFloat(document.getElementById('f-valor-vis').value)||0,
+    visibilidade: '',
+    valor_visibilidade: 0,
     tipo_parcela: document.getElementById('f-tipo-parcela').value,
     status_plano: 1,
     criado_em: new Date().toISOString(),
@@ -1347,7 +2249,8 @@ async function salvarAcordo() {
       acordo_id: acordo.id,
       numero: i,
       competencia: compEl ? compEl.value : '',
-      valor_previsto: parseFloat(valEl?.value||0),
+      execucao: '',
+      valor_previsto: parseMoney(valEl?.value||0),
       valor_recebido: 0,
       status: stEl ? stEl.value : 'previsto',
       criado_em: new Date().toISOString(),
@@ -1358,21 +2261,30 @@ async function salvarAcordo() {
   try {
     if (USE_SB) {
       const [row] = await sbFetch('acordos_trade', {method:'POST', body:JSON.stringify({
-        nome:acordo.nome, industria:acordo.industria, trade:acordo.trade, numero_acordo:acordo.numero_acordo||null,
+        n_acordo:acordo.n_acordo, nome:acordo.nome, industria:acordo.industria, trade:acordo.trade,
+        planograma_url:acordo.planograma_url, planograma_nome:acordo.planograma_nome, observacao:acordo.observacao,
         valor_total:acordo.valor_total, qtde_parcelas:acordo.qtde_parcelas,
         cat_visibilidade:acordo.cat_visibilidade, visibilidade:acordo.visibilidade,
         valor_visibilidade:acordo.valor_visibilidade, tipo_parcela:acordo.tipo_parcela, status_plano:1
       })});
       acordo.id = row.id;
       novParcelas.forEach(p=>p.acordo_id=row.id);
+      // Salvar visibilidades
+      if (formVis.length) {
+        await sbFetch('visibilidades_acordo', {method:'POST', body:JSON.stringify(
+          formVis.map(v=>({acordo_id:acordo.id, tipo:v.tipo, valor:v.valor,
+            vigencia_inicio: v.vigencia_inicio || null, vigencia_fim: v.vigencia_fim || null}))
+        )});
+      }
       await sbFetch('parcelas_acordo', {method:'POST', body:JSON.stringify(novParcelas.map(p=>({
-        acordo_id:p.acordo_id, numero:p.numero, competencia:p.competencia,
+        acordo_id:p.acordo_id, numero:p.numero, competencia:p.competencia, execucao:p.execucao||'',
         valor_previsto:p.valor_previsto, valor_recebido:0, status:p.status
       })))});
       await loadAll();
     } else {
       acordos.unshift(acordo);
       parcelas.push(...novParcelas);
+      if (formVis.length) visibilidades.push(...formVis.map(v=>({id:uid(),acordo_id:acordo.id,...v})));
       saveLocal();
     }
     toast('✅ Acordo salvo com sucesso!');
@@ -1389,120 +2301,14 @@ function limparForm() {
   ['f-trade','f-industria','f-cat-vis','f-qtde-parcelas','f-tipo-parcela'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value='';
   });
-  ['f-nome','f-numero','f-visibilidade','f-valor-total','f-valor-vis'].forEach(id=>{
+  formVis = []; renderFormVis();
+  if (document.getElementById('f-planograma')) document.getElementById('f-planograma').value = '';
+  if (document.getElementById('f-observacao')) document.getElementById('f-observacao').value = '';
+  ['f-nome','f-n-acordo','f-valor-total'].forEach(id=>{
     const el=document.getElementById(id); if(el) el.value='';
   });
   document.getElementById('parcelas-preview').style.display='none';
   document.getElementById('form-trade-badge').textContent='—';
-}
-
-// ── RENDER LISTA ACORDOS ──
-function renderListaAcordos() {
-  const trFilt = document.getElementById('filter-trade-list').value;
-  const list = trFilt ? acordos.filter(a=>a.trade===trFilt) : acordos;
-  document.getElementById('badge-total-acordos').textContent = list.length+' acordo'+(list.length!==1?'s':'');
-  const tbody = document.getElementById('lista-acordos-tbody');
-  if (!list.length) {
-    tbody.innerHTML=`<tr><td colspan="9"><div class="empty"><div class="empty-icon">📋</div><div style="font-size:13px;color:var(--gray)">Nenhum acordo lançado ainda.</div></div></td></tr>`;
-    return;
-  }
-  tbody.innerHTML = list.map(a=>`
-  <tr>
-    <td><div style="font-weight:700;font-size:13px">${a.nome}</div><div style="font-size:11px;color:var(--gray)"><span class="num-edit" title="Clique para editar o nº do acordo" onclick="editarNumeroAcordo('${a.id}',this)">Nº ${a.numero_acordo||'—'}</span> · ${a.industria}</div></td>
-    <td><span style="font-weight:700;font-size:12px">${a.trade}</span></td>
-    <td style="font-size:12px">${a.industria}</td>
-    <td>${a.cat_visibilidade?`<span class="vis-tag">${a.cat_visibilidade}</span>`:'-'}</td>
-    <td class="money">${fmt(a.valor_total)}</td>
-    <td style="font-size:12px;color:var(--gray)">${a.qtde_parcelas}x ${fmt(a.valor_total/a.qtde_parcelas,true)}</td>
-    <td><span class="badge ${statusBadge(a.status_plano)}">${statusLabel(a.status_plano)}</span></td>
-    <td>${pagamentoParcialHtml(a.id)}</td>
-    <td>
-      <div class="action-btns">
-        <button class="icon-btn" title="Pipeline" onclick="openStatusModal('${a.id}')">📊</button>
-        <button class="icon-btn" title="Parcelas" onclick="openParcModal('${a.id}')">💰</button>
-        <button class="icon-btn" title="Excluir" onclick="excluirAcordo('${a.id}')">✕</button>
-      </div>
-    </td>
-  </tr>`).join('');
-}
-
-// ── EXPORTAR ACORDOS (CSV compatível com Excel pt-BR) ──
-function exportarAcordos() {
-  const trFilt = document.getElementById('filter-trade-list').value;
-  const list = trFilt ? acordos.filter(a=>a.trade===trFilt) : acordos;
-  if (!list.length) { toast('Nenhum acordo para exportar.'); return; }
-
-  // texto: escapa aspas/;/quebras e neutraliza fórmulas (= + - @)
-  const txt = v => {
-    let s = v==null ? '' : String(v);
-    if (/^[=+\-@]/.test(s)) s = "'" + s;
-    return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
-  };
-  // número no formato brasileiro (vírgula decimal)
-  const num = v => Number(v||0).toFixed(2).replace('.',',');
-
-  const header = ['Acordo','Nº do acordo','Trade','Indústria','Categoria de visibilidade','Visibilidade',
-                  'Valor total (R$)','Qtde parcelas','Valor por parcela (R$)','Recebido (R$)','Saldo (R$)',
-                  'Parcelas recebidas','Status do plano','Criado em'];
-
-  const linhas = list.map(a => {
-    const ps = parcelas.filter(p=>p.acordo_id===a.id);
-    const rec = ps.reduce((s,p)=>s+Number(p.valor_recebido||0),0);
-    const qtdRec = ps.filter(p=>p.status==='recebido').length;
-    const total = Number(a.valor_total||0);
-    const porParc = a.qtde_parcelas>0 ? total/a.qtde_parcelas : 0;
-    return [
-      txt(a.nome), txt(a.numero_acordo||''), txt(a.trade), txt(a.industria),
-      txt(a.cat_visibilidade||''), txt(a.visibilidade||''),
-      num(total), a.qtde_parcelas||0, num(porParc), num(rec), num(total-rec),
-      txt(qtdRec+'/'+ps.length), txt(statusLabel(a.status_plano)),
-      txt(a.criado_em ? new Date(a.criado_em).toLocaleDateString('pt-BR') : '')
-    ].join(';');
-  });
-
-  const csv = '﻿' + [header.map(txt).join(';'), ...linhas].join('\r\n');
-  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const hoje = new Date().toISOString().slice(0,10);
-  a.href = url;
-  a.download = 'acordos_trade' + (trFilt ? '_'+trFilt.toLowerCase() : '') + '_' + hoje + '.csv';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url), 1000);
-  toast('✅ '+list.length+' acordo'+(list.length!==1?'s':'')+' exportado'+(list.length!==1?'s':'')+'!');
-}
-
-// ── PAGAMENTO PARCIAL: forma de pagamento + data por parcela ──
-const FORMAS_PAG = ['Transferência','CID','Depósito'];
-
-function pagamentoParcialHtml(acordoId) {
-  const ps = parcelas.filter(p=>p.acordo_id===acordoId).sort((x,y)=>x.numero-y.numero);
-  if (!ps.length) return '<span style="color:var(--gray);font-size:12px">—</span>';
-  return `<div class="pp-cell">${ps.map(p=>`
-    <div class="pp-row">
-      <span class="pp-n" title="${p.competencia||''}">${String(p.numero).padStart(2,'0')}</span>
-      <select title="Forma de pagamento da parcela" onchange="salvarPagParcial('${p.id}','forma_pagamento',this.value)">
-        <option value="">Forma...</option>
-        ${FORMAS_PAG.map(f=>`<option value="${f}" ${p.forma_pagamento===f?'selected':''}>${f}</option>`).join('')}
-      </select>
-      <input type="date" title="Data do pagamento" value="${p.data_pagamento||''}" onchange="salvarPagParcial('${p.id}','data_pagamento',this.value)">
-    </div>`).join('')}</div>`;
-}
-
-async function salvarPagParcial(parcId, campo, valor) {
-  const idx = parcelas.findIndex(p=>p.id===parcId);
-  if (idx<0) return;
-  const patch = { [campo]: valor || null, atualizado_em: new Date().toISOString() };
-  try {
-    if (USE_SB) await sbFetch('parcelas_acordo?id=eq.'+parcId, { method:'PATCH', body: JSON.stringify(patch) });
-    parcelas[idx] = { ...parcelas[idx], ...patch };
-    saveLocal();
-    toast('Pagamento da parcela atualizado!');
-  } catch(e) {
-    toast('Erro ao salvar. Confira se as colunas forma_pagamento e data_pagamento existem no Supabase.');
-    console.error(e);
-    renderListaAcordos();
-  }
 }
 
 // ── EDITAR Nº DO ACORDO (inline) ──
@@ -1510,8 +2316,8 @@ function editarNumeroAcordo(id, el) {
   if (el.querySelector('input')) return;
   const a = acordos.find(x=>x.id===id);
   if (!a) return;
-  const atual = a.numero_acordo || '';
-  el.innerHTML = `<input class="num-input" type="text" maxlength="30" placeholder="Nº" value="${atual.replace(/"/g,'&quot;')}">`;
+  const atual = a.n_acordo || '';
+  el.innerHTML = '<input class="num-input" type="text" maxlength="40" placeholder="Nº" value="'+String(atual).replace(/"/g,'&quot;')+'">';
   const inp = el.querySelector('input');
   inp.focus(); inp.select();
   let done = false;
@@ -1520,23 +2326,100 @@ function editarNumeroAcordo(id, el) {
     const novo = inp.value.trim();
     if (salvar && novo !== atual) {
       try {
-        if (USE_SB) await sbFetch('acordos_trade?id=eq.'+id, {method:'PATCH', body:JSON.stringify({numero_acordo: novo||null, atualizado_em:new Date().toISOString()})});
-        a.numero_acordo = novo;
+        if (USE_SB) await sbFetch('acordos_trade?id=eq.'+id, {method:'PATCH', body:JSON.stringify({n_acordo: novo||null, atualizado_em:new Date().toISOString()})});
+        a.n_acordo = novo;
         saveLocal();
         toast('Nº do acordo atualizado!');
-      } catch(e) {
-        toast('Erro ao salvar o nº. Confira se a coluna numero_acordo existe no Supabase.');
-        console.error(e);
-      }
+      } catch(e) { toast('Erro ao salvar o nº do acordo.'); console.error(e); }
     }
     renderListaAcordos();
+    if (typeof renderGerencial==='function' && document.getElementById('page-gerencial')?.classList.contains('active')) renderGerencial();
   };
   inp.addEventListener('keydown', e => { if (e.key==='Enter') finish(true); if (e.key==='Escape') finish(false); });
   inp.addEventListener('blur', () => finish(true));
 }
 
+// ── RENDER LISTA ACORDOS ──
+function renderListaAcordos() {
+  const trFilt = document.getElementById('filter-trade-list')?.value || '';
+  const indFilt = (document.getElementById('filter-industria-list')?.value||'').toUpperCase().trim();
+  const list = acordos.filter(a =>
+    (!trFilt || a.trade===trFilt) &&
+    (!indFilt || (a.industria||'').toUpperCase().includes(indFilt))
+  );
+  const _badge=document.getElementById('badge-total-acordos'); if(_badge) _badge.textContent = list.length+' acordo'+(list.length!==1?'s':'');
+  const tbody = document.getElementById('lista-acordos-tbody'); if(!tbody) return;
+  if (!list.length) {
+    tbody.innerHTML=`<tr><td colspan="8"><div class="empty"><div class="empty-icon">📋</div><div style="font-size:13px;color:var(--gray)">Nenhum acordo lançado ainda.</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(a=>`
+  <tr>
+    <td><div style="font-weight:700;font-size:13px">${a.nome}</div><div style="font-size:11px;color:var(--gray)"><span class="num-edit" title="Clique para editar o nº do acordo" onclick="editarNumeroAcordo('${a.id}',this)">Nº ${a.n_acordo||'—'}</span> · ${a.industria}</div>${a.observacao?'<div style="font-size:10px;color:var(--gray);font-style:italic;margin-top:2px">'+a.observacao+'</div>':''}</td>
+    <td><span style="font-weight:700;font-size:12px">${a.trade}</span></td>
+    <td style="font-size:12px">${a.industria}</td>
+    <td>${a.cat_visibilidade?`<span class="vis-tag">${a.cat_visibilidade}</span>`:'-'}</td>
+    <td class="money">${fmt(a.valor_total)}</td>
+    <td style="font-size:12px;color:var(--gray)">${a.qtde_parcelas}x ${fmt(a.valor_total/a.qtde_parcelas,true)}</td>
+    <td><span class="badge ${statusBadge(a.status_plano)}">${statusLabel(a.status_plano)}</span></td>
+    <td>
+      <div class="action-btns">
+        <button class="icon-btn" title="Pipeline" onclick="openStatusModal('${a.id}')">📊</button>
+        <button class="icon-btn" title="Parcelas" onclick="openParcModal('${a.id}')">💰</button>
+        ${a.planograma_url?'<a class="icon-btn" href="'+a.planograma_url+'" target="_blank" title="Planograma">📎</a>':''}
+        <button class="icon-btn" title="Excluir" onclick="excluirAcordo('${a.id}')">✕</button>
+      </div>
+    </td>
+  </tr>`).join('');
+}
+
+// ── EXPORTAR EXCEL · ACORDOS LANÇADOS ──
+function exportarAcordosLancados() {
+  if (typeof XLSX === 'undefined') { toast('Biblioteca de Excel não carregou. Verifique a conexão.'); return; }
+
+  // mesmos filtros da lista na tela
+  const trFilt  = document.getElementById('filter-trade-list')?.value || '';
+  const indFilt = (document.getElementById('filter-industria-list')?.value||'').toUpperCase().trim();
+  const list = acordos.filter(a =>
+    (!trFilt  || a.trade===trFilt) &&
+    (!indFilt || (a.industria||'').toUpperCase().includes(indFilt))
+  );
+  if (!list.length) { toast('Nenhum acordo para exportar.'); return; }
+
+  const MONEY = '"R$" #,##0.00';
+  const headers = ['Acordo','Nº acordo','Trade','Indústria','Tipo de ação','Valor total','Parcelas','Valor/parcela','Status','Observação'];
+  const rows = list.map(a=>{
+    const tot = Number(a.valor_total||0);
+    const q   = Number(a.qtde_parcelas||0);
+    return [a.nome||'', a.n_acordo||'', a.trade||'', a.industria||'', a.cat_visibilidade||'',
+            tot, q, q>0 ? tot/q : 0, statusLabel(a.status_plano), a.observacao||''];
+  });
+
+  const aoa = [headers, ...rows];
+  const ws  = XLSX.utils.aoa_to_sheet(aoa);
+  const r   = aoa.length;                       // linha do TOTAL (0-based)
+  ws[XLSX.utils.encode_cell({r,c:0})] = {t:'s', v:'TOTAL'};
+  ws[XLSX.utils.encode_cell({r,c:5})] = {t:'n', v: rows.reduce((s,row)=>s+row[5],0), f:`SUM(F2:F${r})`, z:MONEY};
+  const range = XLSX.utils.decode_range(ws['!ref']); range.e.r = r; ws['!ref'] = XLSX.utils.encode_range(range);
+  for (let R=1; R<r; R++) [5,7].forEach(c=>{
+    const cell = ws[XLSX.utils.encode_cell({r:R,c})]; if (cell) cell.z = MONEY;
+  });
+  ws['!cols'] = [34,12,14,24,20,18,10,18,20,40].map(w=>({wch:w}));
+  ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:headers.length-1}})};
+  ws['!freeze'] = {xSplit:0, ySplit:1};
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Acordos');
+  const hoje   = new Date().toISOString().slice(0,10);
+  const sufixo = trFilt ? '_'+trFilt.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'_') : '';
+  try {
+    XLSX.writeFile(wb, `Acordos_lancados${sufixo}_${hoje}.xlsx`);
+    toast('✅ Excel exportado!');
+  } catch(e) { console.error(e); toast('Erro ao gerar o Excel.'); }
+}
+
 // ── RENDER ACOMPANHAMENTO ──
-function renderAcompanhamento() {
+function _renderAcompanhamento() {
   const trFilt  = document.getElementById('acomp-filter-trade').value;
   const stFilt  = document.getElementById('acomp-filter-status').value;
   const catFilt = document.getElementById('acomp-filter-cat').value;
@@ -1571,9 +2454,9 @@ function renderAcompanhamento() {
     }).join('');
 
     // Separar parcelas 2025 e 2026
-    const parcs25 = parcs.filter(p=>(p.competencia||'').includes('/25'));
-    const parcs26 = parcs.filter(p=>(p.competencia||'').includes('/26'));
-    const parcOther = parcs.filter(p=>!((p.competencia||'').includes('/25'))&&!((p.competencia||'').includes('/26')));
+    const parcs25 = parcs.filter(p=>(p.competencia||'').includes('/26'));
+    const parcs26 = parcs.filter(p=>(p.competencia||'').includes('/27'));
+    const parcOther = parcs.filter(p=>!((p.competencia||'').includes('/26'))&&!((p.competencia||'').includes('/27')));
 
     function fmtTs(ts) {
       if (!ts) return '';
@@ -1594,6 +2477,7 @@ function renderAcompanhamento() {
         return `
         <tr style="${rowBg}">
           <td style="font-weight:900;color:var(--navy);font-size:11px">${String(p.numero).padStart(2,'0')}</td>
+          <td style="color:var(--gray);font-size:11px">${p.execucao||'—'}</td>
           <td style="font-weight:700;color:var(--navy)">${p.competencia||'—'}</td>
           <td class="money">${fmt(prev)}</td>
           <td>
@@ -1612,7 +2496,7 @@ function renderAcompanhamento() {
             ${recebido ? '<span style="color:var(--success);font-size:13px">✓</span>' : fmt(saldo)}
           </td>
           <td>
-            <span class="parc-status-pill ps-${p.status||'previsto'}">${{recebido:'Recebido',parcial:'Parcial',previsto:'Previsto',atrasado:'Atrasado'}[p.status]||'Previsto'}</span>
+            <span class="parc-status-pill ps-${p.status||'previsto'}">${{recebido:'Recebido',parcial:'Parcial',previsto:'A receber',atrasado:'Em aberto',sem_info:'Sem registro'}[p.status]||'A receber'}</span>
           </td>
         </tr>`;
       }).join('');
@@ -1624,7 +2508,7 @@ function renderAcompanhamento() {
       const tPend = tPrev - tRec;
       const tQuit = pList.filter(p=>p.status==='recebido').length;
       return `<tr class="parc-totals-row">
-        <td colspan="2">${label}</td>
+        <td colspan="3">${label}</td>
         <td>${fmt(tPrev)}</td>
         <td>${tQuit}/${pList.length} marcadas</td>
         <td>${fmt(tRec)} rec. · <span style="color:${tPend>0?'#FCA5A5':'#86EFAC'}">${fmt(tPend)} saldo</span></td>
@@ -1637,7 +2521,8 @@ function renderAcompanhamento() {
       <thead>
         <tr>
           <th>Nº</th>
-          <th>Competência</th>
+          <th>Execução</th>
+          <th>Cobrança</th>
           <th>Valor previsto</th>
           <th>Check de recebimento</th>
           <th>Saldo</th>
@@ -1646,28 +2531,28 @@ function renderAcompanhamento() {
       </thead>
       <tbody>
         ${parcs25.length ? `
-          <tr class="parc-gap-row"><td colspan="6"><span class="parc-gap-label">📅 Parcelas 2025</span></td></tr>
+          <tr class="parc-gap-row"><td colspan="7"><span class="parc-gap-label">📅 Parcelas 2026</span></td></tr>
           ${parcelasHtml(parcs25)}
-          ${totalsRow(parcs25,'Subtotal 2025')}
+          ${totalsRow(parcs25,'Subtotal 2026')}
         ` : ''}
         ${parcs26.length ? `
-          <tr class="parc-gap-row"><td colspan="6"><span class="parc-gap-label">📅 Parcelas 2026</span></td></tr>
+          <tr class="parc-gap-row"><td colspan="7"><span class="parc-gap-label">📅 Parcelas 2027</span></td></tr>
           ${parcelasHtml(parcs26)}
-          ${totalsRow(parcs26,'Subtotal 2026')}
+          ${totalsRow(parcs26,'Subtotal 2027')}
         ` : ''}
         ${parcOther.length ? `
-          <tr class="parc-gap-row"><td colspan="6"><span class="parc-gap-label">📅 Demais parcelas</span></td></tr>
+          <tr class="parc-gap-row"><td colspan="7"><span class="parc-gap-label">📅 Demais parcelas</span></td></tr>
           ${parcelasHtml(parcOther)}
         ` : ''}
       </tbody>
     </table>`;
 
-    const parcColors = {recebido:'#1E8A4C',parcial:'#F4A811',previsto:'#1D5FA6',atrasado:'#E03131'};
+    const parcColors = {recebido:'#1E8A4C',parcial:'#F4A811',previsto:'#3A7AC4',atrasado:'#EF3747',sem_info:'#C9D6E6'};
     const miniResume = parcs.map(p=>`
       <div style="text-align:center;min-width:48px">
         <div style="font-size:9px;font-weight:700;color:var(--gray);margin-bottom:3px">${p.competencia||'P'+p.numero}</div>
         <div style="width:100%;height:5px;border-radius:3px;background:var(--gray-lt);overflow:hidden">
-          <div style="height:5px;border-radius:3px;background:${parcColors[p.status]||'#1D5FA6'};width:${Number(p.valor_previsto||0)>0?Math.min(Number(p.valor_recebido||0)/Number(p.valor_previsto||0)*100,100):0}%"></div>
+          <div style="height:5px;border-radius:3px;background:${parcColors[p.status]||'#3A7AC4'};width:${Number(p.valor_previsto||0)>0?Math.min(Number(p.valor_recebido||0)/Number(p.valor_previsto||0)*100,100):0}%"></div>
         </div>
       </div>`).join('');
 
@@ -1676,7 +2561,7 @@ function renderAcompanhamento() {
       <div class="card-head">
         <div>
           <div class="card-title">${a.nome}</div>
-          <div style="font-size:12px;color:var(--gray);margin-top:2px">${a.industria} · ${a.trade}${a.cat_visibilidade?' · <span class="vis-tag">'+a.cat_visibilidade+'</span>':''}</div>
+          <div style="font-size:12px;color:var(--gray);margin-top:2px">${a.n_acordo?'Nº '+a.n_acordo+' · ':''}${a.industria} · ${a.trade}${a.cat_visibilidade?' · <span class="vis-tag">'+a.cat_visibilidade+'</span>':''}</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
           <div style="text-align:right">
@@ -1691,7 +2576,12 @@ function renderAcompanhamento() {
             <div style="font-size:10px;color:var(--gray)">Saldo</div>
             <div style="font-size:13px;font-weight:900;color:${totalPend>0?'var(--danger)':'var(--success)'}">${fmt(totalPend,true)}</div>
           </div>
-          <button class="btn btn-sm btn-primary" onclick="openStatusModal('${a.id}')">📊 Pipeline</button>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button class="btn btn-sm btn-primary" onclick="openStatusModal('${a.id}')">📊 Pipeline</button>
+            ${a.planograma_url
+              ? `<a class="btn btn-sm btn-ghost" href="${a.planograma_url}" target="_blank" title="Abrir plano trade: ${a.planograma_nome||'anexo'}">📎 Plano trade</a>`
+              : `<span class="btn btn-sm btn-ghost" style="opacity:.4;cursor:default" title="Sem anexo de plano trade">📎 Sem anexo</span>`}
+          </div>
         </div>
       </div>
 
@@ -1732,6 +2622,19 @@ function renderAcompanhamento() {
   const lbl = document.getElementById('meta-pct-acomp');
   if (bar) bar.style.width=pctMeta.toFixed(1)+'%';
   if (lbl) lbl.textContent=fmt(totalContratado,true)+' contratados · '+pctMeta.toFixed(1)+'% da meta';
+}
+
+function renderAcompanhamento() {
+  const abertos = [...document.querySelectorAll('.parc-table-wrap')]
+    .filter(e => e.style.display === 'block').map(e => e.id);
+  _renderAcompanhamento();
+  abertos.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.display = 'block';
+    const b = document.querySelector(`[onclick="toggleParcTable('${id}',this)"]`);
+    if (b) b.innerHTML = '▴ Ocultar parcelas';
+  });
 }
 
 // ── TOGGLE TABELA DE PARCELAS ──
@@ -1793,7 +2696,7 @@ async function toggleRecebimento(parcId, acordoId, chk, trade) {
 let chartMensal = null;
 
 function renderRecebimentoMensal() {
-  const mes = document.getElementById('ger-mes-sel').value;
+  const mes = document.getElementById('ger-mes-sel')?.value || '';
   const el  = document.getElementById('ger-mensal-content');
   if (!mes) {
     el.innerHTML = `<div style="text-align:center;color:var(--gray);font-size:13px;padding:20px 0">Selecione um mês de referência para ver o recebimento</div>`;
@@ -1813,8 +2716,7 @@ function renderRecebimentoMensal() {
   const qtdRec    = parcsMes.filter(p => p.status === 'recebido').length;
 
   // ── Por trade ──
-  const TRADES = ['LAÍS','LILIA','MATHEUS'];
-  const tradeCores = { LAÍS:'#2E86DE', LILIA:'#8B5CF6', MATHEUS:'#1E8A4C' };
+  const TRADES = CFG.trades;
 
   const tradeData = TRADES.map(t => {
     // acordos desse trade
@@ -1832,7 +2734,7 @@ function renderRecebimentoMensal() {
       return { nome: ac?.nome || '—', industria: ac?.industria || '', prev: Number(p.valor_previsto||0), recebido: p.status === 'recebido', comp: p.competencia };
     });
 
-    return { trade:t, prev, rec, pct, qp, qr, detalhe, cor: tradeCores[t] };
+    return { trade:t, prev, rec, pct, qp, qr, detalhe, cor: corTrade(t) };
   }).filter(d => d.prev > 0);  // só trades com parcelas nesse mês
 
   // ── Render HTML ──
@@ -1873,7 +2775,7 @@ function renderRecebimentoMensal() {
         <div style="text-align:right">Checks</div>
       </div>
       ${tradeData.map(d => {
-        const bCls = d.pct >= 90 ? '#1E8A4C' : d.pct >= 50 ? '#F4A811' : '#E03131';
+        const bCls = d.pct >= 90 ? '#1E8A4C' : d.pct >= 50 ? '#F4A811' : '#EF3747';
         return `
         <div class="rm-trade-row">
           <div class="rm-trade-name">${d.trade}</div>
@@ -1893,8 +2795,8 @@ function renderRecebimentoMensal() {
           ${d.detalhe.map(dt => `
           <div style="display:flex;align-items:center;gap:8px;padding:5px 10px;background:${dt.recebido?'#F0FDF4':'var(--ice2)'};border-radius:7px;margin-bottom:4px;font-size:11px;">
             <span style="font-size:13px">${dt.recebido?'✅':'⬜'}</span>
-            <span style="flex:1;font-weight:600;color:var(--navy)">${dt.nome}</span>
-            <span style="color:var(--gray)">${dt.industria}</span>
+            <span style="flex:1;font-weight:700;color:var(--navy)">${dt.industria}</span>
+            <span style="color:var(--gray)">${dt.nome}</span>
             <span style="font-weight:700;color:${dt.recebido?'var(--success)':'var(--gray)'};font-variant-numeric:tabular-nums">${fmt(dt.prev,true)}</span>
           </div>`).join('')}
         </div>`;
@@ -1904,7 +2806,7 @@ function renderRecebimentoMensal() {
         <div>Total</div>
         <div class="rm-bar-cell">
           <div class="rm-bar-mini-wrap">
-            <div class="rm-bar-mini" style="width:${pctGeral.toFixed(0)}%;background:${barCls==='full'?'#1E8A4C':barCls==='partial'?'#F4A811':'#E03131'}"></div>
+            <div class="rm-bar-mini" style="width:${pctGeral.toFixed(0)}%;background:${barCls==='full'?'#1E8A4C':barCls==='partial'?'#F4A811':'#EF3747'}"></div>
           </div>
           <span class="rm-pct-lbl" style="color:var(--navy)">${pctGeral.toFixed(0)}%</span>
         </div>
@@ -1917,21 +2819,227 @@ function renderRecebimentoMensal() {
   `;
 }
 
+// ── INDICADORES DOS CONTRATOS (contratado × arrecadado), na mesma seleção da tabela ──
+function renderContratosStats(list) {
+  const el = document.getElementById('ger-contratos-stats');
+  if (!el) return;
+  const trFilt  = document.getElementById('ger-filter-trade')?.value || '';
+  const indFilt = (document.getElementById('ger-search-ind')?.value||'').trim();
+  const ids = new Set(list.map(a => a.id));
+  const ps  = parcelas.filter(p => ids.has(p.acordo_id));
+
+  const contratado = list.reduce((s,a) => s + Number(a.valor_total||0), 0);
+  const arrecadado = ps.reduce((s,p) => s + Number(p.valor_recebido||0), 0);
+  const saldo      = contratado - arrecadado;
+  const pct        = contratado > 0 ? Math.min(arrecadado/contratado*100, 100) : 0;
+  const cor        = pct >= 90 ? 'var(--success)' : pct >= 50 ? 'var(--amber)' : 'var(--danger)';
+  const qRec       = ps.filter(p => p.status === 'recebido').length;
+  const rotulo     = [trFilt, indFilt].filter(Boolean).join(' · ') || 'carteira';
+
+  el.innerHTML = `
+    <div class="rz-grid">
+      <div class="rz-kpi destaque">
+        <div class="rz-lbl">Contratado · ${rotulo}</div>
+        <div class="rz-val">${fmt(contratado,true)}</div>
+        <div class="rz-sub">${list.length} acordo${list.length!==1?'s':''} · ${ps.length} parcela${ps.length!==1?'s':''}</div>
+      </div>
+      <div class="rz-kpi">
+        <div class="rz-lbl">Arrecadado</div>
+        <div class="rz-val" style="color:var(--success)">${fmt(arrecadado,true)}</div>
+        <div class="rz-sub">${qRec} parcela${qRec!==1?'s':''} quitada${qRec!==1?'s':''}</div>
+      </div>
+      <div class="rz-kpi">
+        <div class="rz-lbl">Saldo a arrecadar</div>
+        <div class="rz-val" style="color:${saldo>0?'var(--danger)':'var(--success)'}">${fmt(saldo,true)}</div>
+        <div class="rz-sub">${pct.toFixed(1)}% desta seleção realizado</div>
+      </div>
+    </div>
+    <div class="rz-bar-wrap"><div class="rz-bar" style="width:${pct.toFixed(1)}%;background:${cor}"></div></div>`;
+}
+
+// ── Tipos de visibilidade que NÃO aparecem no painel "Investimento por visibilidade" (nem no Excel dele) ──
+const VIS_OCULTAS_PAINEL = ['ACOES'];   // "AÇÕES" (comparação sem acento/caixa; não afeta "AÇÕES DE EXPERIÊNCIA COM SHOPPER")
+function visVisivelNoPainel(v) {
+  const k = String(v.tipo||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+  return !VIS_OCULTAS_PAINEL.includes(k);
+}
+
+// ── EXPORTAR EXCEL · INVESTIMENTO POR VISIBILIDADE ──
+function exportarInvestimentoVisibilidade() {
+  if (typeof XLSX === 'undefined') { toast('Biblioteca de Excel não carregou. Verifique a conexão.'); return; }
+
+  const trFilt = document.getElementById('ger-vis-trade')?.value || '';   // mesmo filtro do painel
+  const acById = Object.fromEntries(acordos.map(a=>[a.id,a]));
+  const vis    = visibilidades.filter(v => visVisivelNoPainel(v) && (!trFilt || (acById[v.acordo_id]?.trade) === trFilt));
+  if (!vis.length) { toast('Nenhum investimento de visibilidade para exportar.'); return; }
+
+  const MONEY = '"R$" #,##0.00', PCT = '0.0%';
+  const val   = v => Number(v.valor||0);
+  const total = vis.reduce((s,v)=>s+val(v),0);
+  const ptc   = (a,b) => b>0 ? a/b : 0;
+  const cmp   = (a,b) => String(a||'').localeCompare(String(b||''),'pt-BR');
+
+  // Aplica formato numérico por coluna e adiciona linha TOTAL (com fórmula SUM)
+  function sheet(headers, rows, types, widths, totalCols) {
+    const aoa = [headers, ...rows];
+    const ws  = XLSX.utils.aoa_to_sheet(aoa);
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    const r = aoa.length;
+    ws[XLSX.utils.encode_cell({r,c:0})] = {t:'s', v:'TOTAL'};
+    totalCols.forEach(c => {
+      const col = XLSX.utils.encode_col(c);
+      ws[XLSX.utils.encode_cell({r,c})] = {t:'n', v: rows.reduce((sum,row)=>sum+(Number(row[c])||0),0), f:`SUM(${col}2:${col}${r})`};
+    });
+    range.e.r = r;
+    ws['!ref'] = XLSX.utils.encode_range(range);
+    for (let R=1; R<=range.e.r; R++) for (let C=0; C<=range.e.c; C++) {
+      const cell = ws[XLSX.utils.encode_cell({r:R,c:C})];
+      if (!cell || cell.t!=='n') continue;
+      cell.z = types[C]==='m' ? MONEY : types[C]==='p' ? PCT : '0';
+    }
+    ws['!cols'] = widths.map(w=>({wch:w}));
+    ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:headers.length-1}})};
+    return ws;
+  }
+
+  const wb = XLSX.utils.book_new();
+
+  // ── Aba 1 · o que o gráfico mostra: valor investido por tipo de visibilidade ──
+  const porTipo = {};
+  vis.forEach(v => { const k=v.tipo||'Sem tipo'; (porTipo[k]=porTipo[k]||{q:0,v:0}); porTipo[k].q++; porTipo[k].v+=val(v); });
+  const rowsTipo = Object.keys(porTipo).sort((x,y)=>porTipo[y].v-porTipo[x].v)
+    .map(k=>[k, porTipo[k].q, porTipo[k].v, ptc(porTipo[k].v,total)]);
+  XLSX.utils.book_append_sheet(wb, sheet(
+    ['Tipo de visibilidade','Nº lançamentos','Valor investido','% do total'],
+    rowsTipo, ['','n','m','p'], [30,16,20,12], [1,2,3]
+  ), 'Por Visibilidade');
+
+  // ── Aba 2 · cada lançamento, com o acordo de origem ──
+  const rowsLanc = vis.slice().sort((x,y)=>
+      cmp(x.tipo,y.tipo) || cmp(acById[x.acordo_id]?.nome, acById[y.acordo_id]?.nome)
+    ).map(v=>{
+      const a = acById[v.acordo_id] || {};
+      return [v.tipo||'', val(v), a.n_acordo||'', a.nome||'—', a.trade||'', a.industria||'', a.cat_visibilidade||'',
+              fmtDataBRCurta(v.vigencia_inicio), fmtDataBRCurta(v.vigencia_fim)];
+    });
+  XLSX.utils.book_append_sheet(wb, sheet(
+    ['Tipo de visibilidade','Valor investido','Nº acordo','Acordo','Trade','Indústria','Tipo de ação','Vigência início','Vigência fim'],
+    rowsLanc, ['','m','','','','','','',''], [28,18,12,34,12,24,20,15,15], [1]
+  ), 'Lançamentos');
+
+  // ── Aba 3 · trade × tipo de visibilidade ──
+  const trades = [...new Set(vis.map(v=>acById[v.acordo_id]?.trade).filter(Boolean))].sort(cmp);
+  const tipos  = Object.keys(porTipo).sort((x,y)=>porTipo[y].v-porTipo[x].v);
+  const rowsMx = trades.map(t=>{
+    const linha = tipos.map(tp=>vis.filter(v=>acById[v.acordo_id]?.trade===t && (v.tipo||'Sem tipo')===tp).reduce((s,v)=>s+val(v),0));
+    return [t, ...linha, linha.reduce((a,b)=>a+b,0)];
+  });
+  const headMx = ['Trade', ...tipos, 'Total'];
+  XLSX.utils.book_append_sheet(wb, sheet(
+    headMx, rowsMx, headMx.map((h,i)=>i===0?'':'m'), headMx.map((h,i)=>i===0?16:Math.max(16,h.length+2)),
+    headMx.map((h,i)=>i).slice(1)
+  ), 'Trade x Visibilidade');
+
+  const hoje  = new Date().toISOString().slice(0,10);
+  const sufixo = trFilt ? '_'+trFilt.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'_') : '';
+  try {
+    XLSX.writeFile(wb, `Investimento_por_Visibilidade${sufixo}_${hoje}.xlsx`);
+    toast('✅ Excel exportado!');
+  } catch(e) { console.error(e); toast('Erro ao gerar o Excel.'); }
+}
+
+// ── EXPORTAR EXCEL · TABELA DE CONTRATOS ──
+function exportarContratos() {
+  if (typeof XLSX === 'undefined') { toast('Biblioteca de Excel não carregou. Verifique a conexão.'); return; }
+
+  // mesmos filtros da tabela na tela
+  const trFilt  = document.getElementById('ger-filter-trade')?.value || '';
+  const indFilt = (document.getElementById('ger-search-ind')?.value||'').toUpperCase().trim();
+  const list = acordos.filter(a =>
+    (!trFilt  || a.trade===trFilt) &&
+    (!indFilt || (a.industria||'').toUpperCase().includes(indFilt))
+  );
+  if (!list.length) { toast('Nenhum contrato para exportar.'); return; }
+
+  // investimento por tipo de visibilidade, por acordo
+  const visPorAcordo = {}, tipos = [];
+  visibilidades.filter(visVisivelNoPainel).forEach(v=>{
+    const k = v.tipo || 'Sem tipo';
+    if (!tipos.includes(k)) tipos.push(k);
+    const m = (visPorAcordo[String(v.acordo_id)] = visPorAcordo[String(v.acordo_id)] || {});
+    m[k] = (m[k]||0) + Number(v.valor||0);
+  });
+  // DIGITAL, TRADE e RH primeiro (nessa ordem); demais tipos depois, em ordem alfabética
+  const prioridade = ['DIGITAL','TRADE','RH'];
+  const rank = t => { const i = prioridade.indexOf(String(t).toUpperCase().trim()); return i<0 ? 99 : i; };
+  tipos.sort((x,y)=> rank(x)-rank(y) || String(x).localeCompare(String(y),'pt-BR'));
+
+  // Colunas: 0-4 identificação · 5 Valor total · 6..(5+n) um por tipo · resto
+  const n = tipos.length;
+  const cParc = 6+n;
+  const MONEY = '"R$" #,##0.00';
+  const headers = ['Acordo','Nº acordo','Trade','Indústria','Tipo de ação','Valor total',
+                   ...tipos,
+                   'Valor/parcela','Parcelas','Status'];
+  const rows = list.map(a=>{
+    const vm  = visPorAcordo[String(a.id)] || {};
+    const tot = Number(a.valor_total||0);
+    const q   = Number(a.qtde_parcelas||0);
+    const porTipo = tipos.map(t=>vm[t]||0);
+    return [a.nome||'', a.n_acordo||'', a.trade||'', a.industria||'', a.cat_visibilidade||'', tot,
+            ...porTipo,
+            q>0 ? tot/q : 0, q, statusLabel(a.status_plano)];
+  });
+
+  const aoa = [headers, ...rows];
+  const ws  = XLSX.utils.aoa_to_sheet(aoa);
+  const r   = aoa.length;                       // linha do TOTAL (0-based)
+  const somaCols  = [5, ...tipos.map((t,i)=>6+i)];
+  const moneyCols = [...somaCols, cParc];
+  ws[XLSX.utils.encode_cell({r,c:0})] = {t:'s', v:'TOTAL'};
+  somaCols.forEach(c=>{
+    const col = XLSX.utils.encode_col(c);
+    ws[XLSX.utils.encode_cell({r,c})] = {t:'n', v: rows.reduce((sum,row)=>sum+(Number(row[c])||0),0), f:`SUM(${col}2:${col}${r})`, z:MONEY};
+  });
+  const range = XLSX.utils.decode_range(ws['!ref']); range.e.r = r; ws['!ref'] = XLSX.utils.encode_range(range);
+  for (let R=1; R<r; R++) moneyCols.forEach(c=>{
+    const cell = ws[XLSX.utils.encode_cell({r:R,c})]; if (cell) cell.z = MONEY;
+  });
+  ws['!cols'] = [34,12,14,24,20,18,...tipos.map(()=>18),18,10,20].map(w=>({wch:w}));
+  ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:headers.length-1}})};
+  ws['!freeze'] = {xSplit:0, ySplit:1};
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Contratos');
+  const hoje   = new Date().toISOString().slice(0,10);
+  const sufixo = trFilt ? '_'+trFilt.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'_') : '';
+  try {
+    XLSX.writeFile(wb, `Contratos${sufixo}_${hoje}.xlsx`);
+    toast('✅ Excel exportado!');
+  } catch(e) { console.error(e); toast('Erro ao gerar o Excel.'); }
+}
+
 // ── RENDER GERENCIAL ──
 function renderGerencial() {
-  const trFilt = document.getElementById('ger-filter-trade').value;
-  const list = trFilt ? acordos.filter(a=>a.trade===trFilt) : acordos;
+  const trFilt = document.getElementById('ger-filter-trade')?.value || '';
+  const indFilt = (document.getElementById('ger-search-ind')?.value||'').toUpperCase().trim();
+  const list = acordos.filter(a =>
+    (!trFilt || a.trade===trFilt) &&
+    (!indFilt || (a.industria||'').toUpperCase().includes(indFilt))
+  );
 
-  // Define o mês atual como padrão se nenhum mês foi selecionado
+  // Define mês padrão como Jul/25 (mês base dos dados demo) se não selecionado
   const mesSel = document.getElementById('ger-mes-sel');
-  if (!mesSel.value) {
+  if (mesSel && !mesSel.value) {
     const now = new Date();
     const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
     const mesAtual = `${meses[now.getMonth()]}/${String(now.getFullYear()).slice(2)}`;
-    const opt = [...mesSel.options].find(o => o.value === mesAtual);
-    mesSel.value = opt ? mesAtual : 'Dez/26';
+    // Tenta encontrar o mês atual na lista, senão usa Jul/25 (mês mais populado dos demos)
+    const opt = mesSel ? [...mesSel.options].find(o => o.value === mesAtual) : null;
+    if (mesSel) mesSel.value = opt ? mesAtual : 'Out/26';
   }
   renderRecebimentoMensal();
+  renderContratosStats(list);
 
   const total = list.reduce((s,a)=>s+Number(a.valor_total||0),0);
   const pctMeta = Math.min(total/META*100,100);
@@ -1948,26 +3056,64 @@ function renderGerencial() {
     const ps = parcelas.filter(p=>p.acordo_id===a.id);
     return ps.length>0 && ps.every(p=>Number(p.valor_recebido||0)===0);
   }).length;
+  const recTotal = parcelas.filter(p=>list.some(a=>a.id===p.acordo_id)).reduce((s,p)=>s+Number(p.valor_recebido||0),0);
   document.getElementById('ger-kpis').innerHTML=`
-    <div class="kpi-card"><div class="kpi-lbl">Acordos</div><div class="kpi-val">${list.length}</div><div class="kpi-sub">na seleção</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Volume</div><div class="kpi-val" style="font-size:18px">${fmt(total,true)}</div><div class="kpi-sub">${pctMeta.toFixed(1)}% da meta</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Planos ativos</div><div class="kpi-val teal">${ativos}</div><div class="kpi-sub">status 6</div></div>
-    <div class="kpi-card"><div class="kpi-lbl">Sem pagamento</div><div class="kpi-val red">${semPag}</div><div class="kpi-sub">atenção</div></div>
+    <div class="ger-kpi">
+      <div class="ger-kpi-icon" style="background:#EDF2F8;color:var(--royal)">📋</div>
+      <div class="ger-kpi-label">Acordos</div>
+      <div class="ger-kpi-value">${list.length}</div>
+      <div class="ger-kpi-sub"><span class="ger-kpi-vs">na seleção</span></div>
+    </div>
+    <div class="ger-kpi">
+      <div class="ger-kpi-icon" style="background:#E6F4EA;color:var(--success)">💰</div>
+      <div class="ger-kpi-label">Volume contratado</div>
+      <div class="ger-kpi-value">${fmt(total,true)}</div>
+      <div class="ger-kpi-sub"><span class="ger-kpi-pct" style="color:var(--royal)">↑ ${pctMeta.toFixed(1)}%</span><span class="ger-kpi-vs">da meta</span></div>
+    </div>
+    <div class="ger-kpi">
+      <div class="ger-kpi-icon" style="background:#E8F5E9;color:var(--success)">✓</div>
+      <div class="ger-kpi-label">Arrecadado</div>
+      <div class="ger-kpi-value" style="color:var(--success)">${fmt(recTotal,true)}</div>
+      <div class="ger-kpi-sub"><span class="ger-kpi-pct" style="color:${recTotal>0?'var(--success)':'var(--gray)'}">↑ ${total>0?(recTotal/total*100).toFixed(1):0}%</span><span class="ger-kpi-vs">realizado</span></div>
+    </div>
+    <div class="ger-kpi">
+      <div class="ger-kpi-icon" style="background:#FEF2F2;color:var(--danger)">⚠</div>
+      <div class="ger-kpi-label">Sem pagamento</div>
+      <div class="ger-kpi-value" style="color:var(--danger)">${semPag}</div>
+      <div class="ger-kpi-sub"><span class="ger-kpi-vs">acordos sem nenhum recebimento</span></div>
+    </div>
   `;
 
   // Tabela
   const tbody = document.getElementById('ger-tbody');
   if (!list.length) {
-    tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--gray)">Nenhum acordo lançado.</td></tr>`;
+    tbody.innerHTML=`<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--gray)">Nenhum acordo lançado.</td></tr>`;
   } else {
+    // Investimento por tipo de visibilidade (Digital, Trade, RH...) de cada acordo
+    const visPorAcordo = {};
+    const visOrdem = [];
+    visibilidades.filter(visVisivelNoPainel).forEach(v=>{
+      const k = v.tipo || 'Sem tipo';
+      if (!visOrdem.includes(k)) visOrdem.push(k);
+      const m = (visPorAcordo[String(v.acordo_id)] = visPorAcordo[String(v.acordo_id)] || {});
+      m[k] = (m[k]||0) + Number(v.valor||0);
+    });
     tbody.innerHTML = list.map(a=>{
+      const vm = visPorAcordo[String(a.id)] || {};
+      const visHtml = Object.keys(vm).length
+        ? Object.keys(vm).sort((x,y)=>visOrdem.indexOf(x)-visOrdem.indexOf(y)).map(k=>{
+            const cor = PALETA_TRADE[visOrdem.indexOf(k) % PALETA_TRADE.length];
+            return `<div class="ger-vis-inv"><span class="ger-vis-dot" style="background:${cor}"></span><span class="ger-vis-nome">${k}</span><span class="ger-vis-val">${fmt(vm[k])}</span></div>`;
+          }).join('')
+        : '<span style="color:var(--gray)">-</span>';
       const valParc = a.qtde_parcelas>0 ? a.valor_total/a.qtde_parcelas : 0;
       return `
       <tr>
-        <td><div style="font-weight:700;font-size:13px">${a.nome}</div></td>
+        <td><div style="font-weight:700;font-size:13px">${a.nome}</div>${a.n_acordo?`<div style="font-size:10px;color:var(--gray)">Nº ${a.n_acordo}</div>`:''}</td>
         <td style="font-size:12px;font-weight:700">${a.trade}</td>
         <td style="font-size:12px">${a.industria}</td>
         <td>${a.cat_visibilidade?`<span class="vis-tag">${a.cat_visibilidade}</span>`:'-'}</td>
+        <td>${visHtml}</td>
         <td class="money">${fmt(a.valor_total)}</td>
         <td class="money" style="color:var(--royal)">${fmt(valParc)}</td>
         <td style="font-size:12px;color:var(--gray)">${a.qtde_parcelas}x</td>
@@ -1977,20 +3123,21 @@ function renderGerencial() {
   }
 
   // Chart negociadores
-  const trades = ['LAÍS','LILIA','MATHEUS'];
+  const trades = CFG.trades;
   const trData = trades.map(t=>({
     trade:t,
     val: acordos.filter(a=>a.trade===t).reduce((s,a)=>s+Number(a.valor_total||0),0)
   }));
-  const metaInd = META/3;
+  const metaInd = META/trades.length;
 
+  if (typeof Chart !== 'undefined') {
   if (chartNeg) chartNeg.destroy();
   chartNeg = new Chart(document.getElementById('chart-ger-neg'),{
     type:'bar',
     data:{
       labels: trData.map(d=>d.trade),
       datasets:[
-        {label:'Contratado',data:trData.map(d=>d.val),backgroundColor:['#0B2545','#1D5FA6','#2E86DE'],borderRadius:8,borderSkipped:false},
+        {label:'Contratado',data:trData.map(d=>d.val),backgroundColor:trades.map(corTrade),borderRadius:8,borderSkipped:false},
         {label:'Meta individual',data:[metaInd,metaInd,metaInd],backgroundColor:'rgba(244,168,17,.25)',borderColor:'#F4A811',borderWidth:2,borderRadius:8,borderSkipped:false}
       ]
     },
@@ -2030,56 +3177,80 @@ function renderGerencial() {
       }
     }
   });
+  } // fecha o guard que envolve os gráficos "Por trade" e "Por tipo de ação"
 
-  // Chart status pipeline
-  const stMap = {};
-  list.forEach(a=>{ const s=statusLabel(a.status_plano); stMap[s]=(stMap[s]||0)+1; });
-  const stKeys = Object.keys(stMap);
-  if (chartStatus) chartStatus.destroy();
-  chartStatus = new Chart(document.getElementById('chart-ger-status'),{
-    type:'bar',
-    data:{
-      labels:stKeys,
-      datasets:[{
-        data:stKeys.map(k=>stMap[k]),
-        backgroundColor:stKeys.map(k=>STATUS_COLORS[k]||'#1D5FA6'),
-        borderRadius:6,borderSkipped:false
-      }]
-    },
-    options:{
-      indexAxis:'y',responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.raw+' acordo'+(ctx.raw!==1?'s':'')}}},
-      scales:{
-        x:{grid:{color:'rgba(0,0,0,.05)'},border:{display:false},ticks:{font:{size:11}}},
-        y:{grid:{display:false},border:{display:false},ticks:{font:{weight:'700',size:11}}}
+  // Chart investimento por visibilidade (soma dos valores lançados em "Lançar Acordo")
+  // O cálculo e a mensagem de "sem dados" ficam fora do guard do Chart.js
+  // de propósito, para funcionar mesmo que a biblioteca de gráficos não carregue.
+  const visTrFilt = document.getElementById('ger-vis-trade')?.value || '';
+  const acordoTradeMap = {};
+  acordos.forEach(a => { acordoTradeMap[a.id] = a.trade; });
+  const visFiltrada = visibilidades.filter(v => visVisivelNoPainel(v) && (!visTrFilt || acordoTradeMap[v.acordo_id] === visTrFilt));
+  const visMap = {};
+  visFiltrada.forEach(v => { visMap[v.tipo] = (visMap[v.tipo] || 0) + Number(v.valor || 0); });
+  const visKeys = Object.keys(visMap);
+  const visEmptyEl = document.getElementById('ger-vis-empty');
+  const visCanvas  = document.getElementById('chart-ger-status');
+  if (chartStatus) { chartStatus.destroy(); chartStatus = null; }
+  if (!visKeys.length) {
+    if (visEmptyEl) visEmptyEl.style.display = 'flex';
+    if (visCanvas)  visCanvas.style.display  = 'none';
+  } else {
+    if (visEmptyEl) visEmptyEl.style.display = 'none';
+    if (visCanvas)  visCanvas.style.display  = 'block';
+  }
+
+  if (typeof Chart !== 'undefined' && visKeys.length) {
+    chartStatus = new Chart(visCanvas,{
+      type:'doughnut',
+      data:{
+        labels: visKeys,
+        datasets:[{
+          data: visKeys.map(k=>visMap[k]),
+          backgroundColor: visKeys.map((k,i)=>PALETA_TRADE[i % PALETA_TRADE.length]),
+          borderWidth:3, borderColor:'#fff', hoverOffset:6
+        }]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false, cutout:'62%',
+        plugins:{
+          legend:{display:true, position:'bottom', labels:{font:{size:10}, boxWidth:8, boxHeight:8, usePointStyle:true, padding:6}},
+          tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+fmt(ctx.raw,true)}}
+        }
       }
-    }
-  });
+    });
+  }
 }
 
 // ── MODAL STATUS ──
 function openStatusModal(id) {
-  const a = acordos.find(x=>x.id===id);
-  if (!a) return;
-  editingStatusId = id;
-  document.getElementById('modal-status-nome').value = a.nome;
-  document.getElementById('modal-status-val').value = a.status_plano||1;
+  const a = acordos.find(x=>String(x.id)===String(id));
+  if (!a) { toast('Acordo não encontrado. Recarregue a página.'); return; }
+  editingStatusId = a.id;
+  document.getElementById('modal-status-nome').value = a.nome || '';
+  document.getElementById('modal-status-val').value = a.status_plano || 1;
   document.getElementById('modal-status-bg').classList.add('open');
 }
-function closeStatusModal() { document.getElementById('modal-status-bg').classList.remove('open'); }
+function closeStatusModal() {
+  document.getElementById('modal-status-bg').classList.remove('open');
+}
 async function salvarStatus() {
   const val = parseInt(document.getElementById('modal-status-val').value);
-  const idx = acordos.findIndex(a=>a.id===editingStatusId);
-  if (idx<0) return;
+  const idx = acordos.findIndex(a=>String(a.id)===String(editingStatusId));
+  if (idx<0) { toast('Acordo não encontrado.'); return; }
   try {
     if (USE_SB) await sbFetch('acordos_trade?id=eq.'+editingStatusId,{method:'PATCH',body:JSON.stringify({status_plano:val,atualizado_em:new Date().toISOString()})});
     acordos[idx].status_plano = val;
     saveLocal();
     closeStatusModal();
     toast('Status atualizado!');
-    renderListaAcordos();
-    renderAcompanhamento();
-  } catch(e) { toast('Erro ao atualizar.'); }
+    if (typeof renderListaAcordos==='function') renderListaAcordos();
+    if (typeof renderAcompanhamento==='function') renderAcompanhamento();
+    if (typeof renderGerencial==='function' && document.getElementById('page-gerencial')?.classList.contains('active')) renderGerencial();
+  } catch(e) {
+    console.error('Erro ao atualizar status:', e);
+    toast('Erro ao atualizar: ' + (e.message||'').slice(0,120), 5000);
+  }
 }
 
 // ── MODAL PARCELAS ──
@@ -2101,19 +3272,21 @@ function openParcModal(id) {
           ${MESES.map(m=>`<option ${m===p.competencia?'selected':''}>${m}</option>`).join('')}
         </select>
       </td>
-      <td><input type="number" id="pm-prev-${p.id}" value="${p.valor_previsto||0}" style="font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);width:100%;font-family:var(--font)"></td>
-      <td><input type="number" id="pm-rec-${p.id}" value="${p.valor_recebido||0}" style="font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);width:100%;font-family:var(--font)"></td>
+      <td><input type="text" id="pm-prev-${p.id}" value="${fmtMoney(p.valor_previsto||0)}" class="money-input" style="font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);width:100%;font-family:var(--font)"></td>
+      <td><input type="text" id="pm-rec-${p.id}" value="${fmtMoney(p.valor_recebido||0)}" class="money-input" style="font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);width:100%;font-family:var(--font)"></td>
       <td>
         <select id="pm-status-${p.id}" style="font-size:12px;padding:4px 6px;border-radius:6px;border:1px solid var(--border);font-family:var(--font)">
-          <option value="previsto" ${p.status==='previsto'?'selected':''}>Previsto</option>
+          <option value="previsto" ${p.status==='previsto'?'selected':''}>A receber</option>
           <option value="recebido" ${p.status==='recebido'?'selected':''}>Recebido</option>
           <option value="parcial" ${p.status==='parcial'?'selected':''}>Parcial</option>
-          <option value="atrasado" ${p.status==='atrasado'?'selected':''}>Atrasado</option>
+          <option value="atrasado" ${p.status==='atrasado'?'selected':''}>Em aberto</option>
+          <option value="sem_info" ${p.status==='sem_info'?'selected':''}>Sem registro</option>
         </select>
       </td>
     </tr>`).join('');
   }
   document.getElementById('modal-parcelas-bg').classList.add('open');
+  document.querySelectorAll('#modal-parcelas-tbody .money-input').forEach(moneyMask);
 }
 function closeParcModal() { document.getElementById('modal-parcelas-bg').classList.remove('open'); }
 async function salvarParcelas() {
@@ -2121,8 +3294,8 @@ async function salvarParcelas() {
   try {
     for (const p of ps) {
       const comp   = document.getElementById('pm-comp-'+p.id)?.value || p.competencia;
-      const prev   = parseFloat(document.getElementById('pm-prev-'+p.id)?.value)||0;
-      const rec    = parseFloat(document.getElementById('pm-rec-'+p.id)?.value)||0;
+      const prev   = parseMoney(document.getElementById('pm-prev-'+p.id)?.value);
+      const rec    = parseMoney(document.getElementById('pm-rec-'+p.id)?.value);
       const status = document.getElementById('pm-status-'+p.id)?.value || p.status;
       if (USE_SB) await sbFetch('parcelas_acordo?id=eq.'+p.id,{method:'PATCH',body:JSON.stringify({competencia:comp,valor_previsto:prev,valor_recebido:rec,status,atualizado_em:new Date().toISOString()})});
       const idx = parcelas.findIndex(x=>x.id===p.id);
@@ -2154,6 +3327,16 @@ async function excluirAcordo(id) {
 }
 
 // ── MODAL BACKDROP ──
+['modal-senha-bg','modal-meta-bg','modal-item-bg'].forEach(id=>{
+  const el = document.getElementById(id);
+  el.addEventListener('click', e => {
+    if (e.target !== el) return;
+    if (id==='modal-senha-bg') fecharSenha();
+    else if (id==='modal-meta-bg') fecharMeta();
+    else fecharItem();
+  });
+});
+
 ['modal-status-bg','modal-parcelas-bg'].forEach(id=>{
   document.getElementById(id).addEventListener('click',e=>{
     if (e.target===document.getElementById(id)) {
@@ -2163,12 +3346,60 @@ async function excluirAcordo(id) {
   });
 });
 
+// ══════════════════════════════════════════════
+// BASE ZERADA para o go-live de 16/12/2026.
+// Os planos passam a ser lançados diretamente pelo sistema.
+// ══════════════════════════════════════════════
+const BASE_ACORDOS = [];
+const BASE_PARCELAS = [];
+
+function carregarDemoData() {
+  acordos  = BASE_ACORDOS.map(a => ({...a}));
+  parcelas = BASE_PARCELAS.map(p => ({...p}));
+}
+
+// ── ATUALIZAÇÃO AUTOMÁTICA ──
+let refreshing = false;
+
+async function refreshData() {
+  if (!USE_SB || refreshing) return;
+  // não atualiza com modal aberto, card sendo arrastado ou gravação em andamento
+  if (document.querySelector('.modal-bg.open') || kbDragId) return;
+  if (writesEmAndamento > 0 || Date.now() - ultimaEscrita < 4000) return;
+  refreshing = true;
+  try {
+    const inicio = Date.now();
+    await Promise.all([loadAll(), loadTarefas()]);
+    // se alguém gravou enquanto buscávamos, descarta e deixa para a próxima rodada
+    if (writesEmAndamento > 0 || ultimaEscrita > inicio) return;
+    // meta / listas da configuração (não mexe se a aba Configurações está aberta)
+    if (!document.getElementById('page-config')?.classList.contains('active')) {
+      await loadConfig(); aplicarConfig();
+    }
+    updateMeta();
+    if (document.getElementById('page-lancar')?.classList.contains('active')) renderListaAcordos();
+    refreshActivePage();
+  } catch (e) { console.error('Falha ao atualizar', e); }
+  finally { refreshing = false; }
+}
+
+setInterval(refreshData, 30000);                       // a cada 30s
+window.addEventListener('focus', refreshData);         // ao voltar para a janela
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshData(); });
+
 // ── INIT ──
-// Produção (16/12/2026): sem dados fictícios. A base inicia vazia.
 (async()=>{
-  await Promise.all([loadAll(), loadTarefas()]);
+  if (USE_SB) {
+    try { await Promise.all([loadAll(), loadTarefas()]); } catch(e) { console.error(e); }
+  } else {
+    carregarDemoData();
+    carregarDemoTarefas();
+  }
+  await loadConfig();
+  aplicarConfig();
   renderListaAcordos();
   updateMeta();
+  refreshActivePage();
 })();
 </script>
 </body>
