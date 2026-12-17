@@ -706,6 +706,7 @@ img,svg{max-width:100%;}
     <button class="nav-btn" onclick="showPage('kanban')">Kanban</button>
     <button class="nav-btn" onclick="showPage('acompanhar')">Acompanhamento</button>
     <button class="nav-btn" onclick="showPage('gerencial')">Painel Gerencial</button>
+    <button class="nav-btn" onclick="showPage('oc')">Ordens de Compra</button>
     <button class="nav-btn" onclick="showPage('config')">Configurações</button>
   </nav>
 </header>
@@ -1600,6 +1601,7 @@ function refreshActivePage() {
   if (document.getElementById('page-acompanhar')?.classList.contains('active')) renderAcompanhamento();
   if (document.getElementById('page-gerencial')?.classList.contains('active'))  renderGerencial();
   if (document.getElementById('page-config')?.classList.contains('active') && cfgLiberado) renderConfig();
+  if (document.getElementById('page-oc')?.classList.contains('active'))         window.ocAtualizar?.();
 }
 
 // ══════════════════════════════════════════════
@@ -2064,11 +2066,12 @@ function showPage(id) {
   document.getElementById('page-'+id).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
   if (typeof event !== 'undefined' && event?.currentTarget) event.currentTarget.classList.add('active');
-  else { const btns=[...document.querySelectorAll('.nav-btn')]; const i=['lancar','kanban','acompanhar','gerencial','config'].indexOf(id); if(btns[i]) btns[i].classList.add('active'); }
+  else { const btns=[...document.querySelectorAll('.nav-btn')]; const i=['lancar','kanban','acompanhar','gerencial','oc','config'].indexOf(id); if(btns[i]) btns[i].classList.add('active'); }
   if (id==='kanban')     renderKanban();
   if (id==='acompanhar') renderAcompanhamento();
   if (id==='gerencial')  renderGerencial();
   if (id==='config')     { if (cfgLiberado) renderConfig(); }
+  if (id==='oc')         window.ocAtualizar?.();
   updateMeta();
   refreshData();
 }
@@ -3400,6 +3403,250 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   renderListaAcordos();
   updateMeta();
   refreshActivePage();
+})();
+</script>
+<script>
+/* ════════ MÓDULO ORDENS DE COMPRA ════════ (tabelas oc_campanhas, oc_receitas, oc_despesas) */
+(function () {
+  let camp = [], rec = [], desp = [], erro = '', carregado = false;
+  const F = { ano: '2026', camp: '', aba: 'resumo', busca: '', status: '' };
+  let edit = null; // {tab:'desp'|'rec', id}
+
+  const TAB = { camp: 'oc_campanhas', rec: 'oc_receitas', desp: 'oc_despesas' };
+  const CAMPOS = {
+    desp: [['campanha_id', 'Campanha *', 'camp'], ['item', 'Item / serviço *'], ['fornecedor', 'Fornecedor'], ['valor', 'Valor (R$)', 'number'],
+      ['solicitacao', 'Solicitação de compra (SC)'], ['filial_oc', 'Filial / OC'], ['nf', 'NF'], ['status', 'Status', 'status'],
+      ['industria', 'Indústria', 'ind'], ['quantidade', 'Quantidade'], ['prazo', 'Prazo de entrega'], ['observacao', 'Observação']],
+    rec: [['campanha_id', 'Campanha *', 'camp'], ['tipo', 'Tipo', 'tipo'], ['industria', 'Indústria / origem *', 'ind'], ['valor', 'Valor (R$)', 'number'],
+      ['marca', 'Marca'], ['carteira', 'Carteira', 'trade'], ['cota', 'Cota'], ['numero_acordo', 'Nº do acordo'],
+      ['ativacao', 'Ativação'], ['status', 'Status', 'status']]
+  };
+
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = id => document.getElementById(id);
+  const soma = l => l.reduce((s, x) => s + Number(x.valor || 0), 0);
+  const pct = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+  const nomeCamp = id => { const c = camp.find(x => x.id === id); return c ? `${c.nome} ${c.ano}` : id; };
+
+  /* ── DADOS ── */
+  async function buscarTudo(tabela, ordem) {
+    let out = [];
+    for (let off = 0; ; off += 1000) {
+      const p = await sbFetch(`${tabela}?order=${ordem}&limit=1000&offset=${off}`);
+      out = out.concat(p);
+      if (p.length < 1000) return out;
+    }
+  }
+  async function carregar() {
+    erro = '';
+    if (!USE_SB) {
+      const s = JSON.parse(localStorage.getItem('oc_dados') || 'null') || window.OC_SEED || { campanhas: [], receitas: [], despesas: [] };
+      camp = s.campanhas; rec = s.receitas; desp = s.despesas;
+      [...rec, ...desp].forEach(x => x.id = x.id || crypto.randomUUID());
+      return;
+    }
+    try {
+      [camp, rec, desp] = await Promise.all([
+        buscarTudo(TAB.camp, 'ano.desc,nome.asc'), buscarTudo(TAB.rec, 'ordem.asc,id.asc'), buscarTudo(TAB.desp, 'ordem.asc,id.asc')]);
+    } catch (e) {
+      console.error(e);
+      erro = 'Não foi possível ler as tabelas. Execute o arquivo ordens_compra.sql no Supabase e recarregue a página.';
+    }
+    carregado = true;
+  }
+  const salvarLocal = () => { if (!USE_SB) try { localStorage.setItem('oc_dados', JSON.stringify({ campanhas: camp, receitas: rec, despesas: desp })); } catch (e) { } };
+
+  /* ── FILTROS ── */
+  const campsVisiveis = () => camp.filter(c => (!F.ano || String(c.ano) === F.ano) && (!F.camp || c.id === F.camp));
+  function filtrar(lista, comBusca) {
+    const ids = new Set(campsVisiveis().map(c => c.id));
+    const q = F.busca.toLowerCase();
+    return lista.filter(x => ids.has(x.campanha_id) &&
+      (!comBusca || ((!q || Object.values(x).join(' ').toLowerCase().includes(q)) && (!F.status || x.status === F.status))));
+  }
+
+  /* ── TELA ── */
+  function render() {
+    if (!$('oc-root') || !carregado) return;
+    if (erro) { $('oc-root').innerHTML = `<div class="card"><div class="card-body">${erro}</div></div>`; return; }
+    const r = filtrar(rec), d = filtrar(desp), tr = soma(r), td = soma(d), saldo = tr - td;
+    const anos = [...new Set(camp.map(c => String(c.ano)))].sort().reverse();
+    const opt = (v, t, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`;
+
+    $('oc-filtros').innerHTML = `
+      <select id="oc-ano" class="ger-table-select">${opt('', 'Todos os anos', F.ano)}${anos.map(a => opt(a, a, F.ano)).join('')}</select>
+      <select id="oc-camp" class="ger-table-select">${opt('', 'Todas as campanhas', F.camp)}${camp.filter(c => !F.ano || String(c.ano) === F.ano).map(c => opt(c.id, `${c.nome} ${c.ano}`, F.camp)).join('')}</select>`;
+    $('oc-ano').onchange = e => { F.ano = e.target.value; F.camp = ''; render(); };
+    $('oc-camp').onchange = e => { F.camp = e.target.value; render(); };
+
+    $('oc-kpis').innerHTML = [
+      ['Receita', fmt(tr), '', `${r.length} lançamentos`],
+      ['Despesa', fmt(td), 'gold', `${d.length} lançamentos`],
+      ['Saldo', fmt(saldo), saldo < 0 ? 'red' : 'teal', 'receita − despesa'],
+      ['Margem', tr ? pct(saldo / tr) : '—', saldo < 0 ? 'red' : '', 'saldo ÷ receita']
+    ].map(([l, v, c, s]) => `<div class="kpi-card"><div class="kpi-lbl">${l}</div><div class="kpi-val ${c}" style="font-size:20px">${v}</div><div class="kpi-sub">${s}</div></div>`).join('');
+
+    document.querySelectorAll('#oc-abas [data-aba]').forEach(b => b.classList.toggle('active', b.dataset.aba === F.aba));
+    $('oc-busca').style.display = $('oc-status').style.display = $('oc-novo').style.display = F.aba === 'resumo' ? 'none' : '';
+    $('oc-novo').textContent = F.aba === 'rec' ? '+ Nova receita' : '+ Nova OC';
+    const sts = [...new Set((F.aba === 'rec' ? rec : desp).map(x => x.status).filter(Boolean))].sort();
+    $('oc-status').innerHTML = opt('', 'Todos os status', F.status) + sts.map(s => opt(s, s, F.status)).join('');
+    tabela();
+  }
+
+  function tabela() {
+    const el = $('oc-tabela');
+    if (F.aba === 'resumo') {
+      const linhas = campsVisiveis().map(c => {
+        const tr = soma(rec.filter(x => x.campanha_id === c.id)), td = soma(desp.filter(x => x.campanha_id === c.id)), s = tr - td;
+        return `<tr style="cursor:pointer" data-camp="${esc(c.id)}"><td><strong>${esc(c.nome)}</strong> ${c.ano}</td><td class="money">${fmt(tr)}</td><td class="money">${fmt(td)}</td>
+          <td class="money" style="color:${s < 0 ? 'var(--danger)' : 'var(--success)'}">${fmt(s)}</td><td>${tr && !c.id.startsWith('avulsas') ? pct(td / tr) : '—'}</td><td>${tr && !c.id.startsWith('avulsas') ? pct(s / tr) : '—'}</td></tr>`;
+      }).join('');
+      el.innerHTML = `<table class="atab"><thead><tr><th>Campanha</th><th>Receita</th><th>Despesa</th><th>Saldo</th><th>Execução</th><th>Margem</th></tr></thead><tbody>${linhas}</tbody></table>`;
+      el.querySelectorAll('[data-camp]').forEach(t => t.onclick = () => { F.camp = t.dataset.camp; F.aba = 'desp'; F.busca = F.status = ''; $('oc-busca').value = ''; render(); });
+      return;
+    }
+    const isR = F.aba === 'rec', lista = filtrar(isR ? rec : desp, true);
+    const cab = isR ? ['Indústria / origem', 'Campanha', 'Carteira', 'Cota', 'Nº acordo', 'Valor', 'Status', '']
+      : ['Item / serviço', 'Campanha', 'Fornecedor', 'SC', 'Filial / OC', 'NF', 'Valor', 'Status', ''];
+    const noMapa = n => n && typeof acordos !== 'undefined' && acordos.some(a => String(a.n_acordo || '').trim() === String(n).trim());
+    const sub = t => t ? `<div style="font-size:11px;color:var(--gray)">${esc(t)}</div>` : '';
+    const linhas = lista.map(x => `<tr>${isR ? `
+      <td><strong>${esc(x.industria)}</strong>${sub([x.marca, x.ativacao, x.tipo === 'venda' ? 'venda' : ''].filter(Boolean).join(' · '))}</td>
+      <td>${esc(nomeCamp(x.campanha_id))}</td><td>${esc(x.carteira)}</td><td>${esc(x.cota)}</td>
+      <td>${esc(x.numero_acordo)}${noMapa(x.numero_acordo) ? sub('✓ no Mapa') : ''}</td>` : `
+      <td><strong>${esc(x.item)}</strong>${sub([x.industria, x.quantidade && 'qtd ' + x.quantidade, x.observacao].filter(Boolean).join(' · '))}</td>
+      <td>${esc(nomeCamp(x.campanha_id))}</td><td>${esc(x.fornecedor)}</td><td>${esc(x.solicitacao)}</td><td>${esc(x.filial_oc)}</td><td>${esc(x.nf)}</td>`}
+      <td class="money" style="white-space:nowrap">${fmt(Number(x.valor))}</td><td style="font-size:12px">${esc(x.status)}</td>
+      <td><button class="icon-btn" title="Editar" data-ed="${esc(x.id)}">✎</button></td></tr>`).join('');
+    el.innerHTML = `<table class="atab"><thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas ||
+      `<tr><td colspan="${cab.length}" style="text-align:center;padding:30px;color:var(--gray)">Nada encontrado.</td></tr>`}</tbody></table>
+      <div style="padding:12px 14px;font-weight:700;font-size:13px">${lista.length} lançamentos · ${fmt(soma(lista))}</div>`;
+    el.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => abrirModal(F.aba, b.dataset.ed));
+  }
+
+  /* ── CADASTRO ── */
+  function abrirModal(tab, id) {
+    const lista = tab === 'rec' ? rec : desp;
+    const x = id ? lista.find(i => String(i.id) === id) : { campanha_id: F.camp, tipo: 'cota' };
+    edit = { tab, id };
+    $('oc-m-titulo').textContent = (id ? 'Editar ' : 'Nova ') + (tab === 'rec' ? 'receita' : 'ordem de compra');
+    const sts = [...new Set(lista.map(i => i.status).filter(Boolean))];
+    $('oc-m-campos').innerHTML = CAMPOS[tab].map(([k, lbl, tipo]) => {
+      const v = esc(x[k]);
+      let inp;
+      if (tipo === 'camp') inp = `<select id="oc-f-${k}"><option value="">Selecione...</option>${camp.map(c => `<option value="${esc(c.id)}" ${c.id === x[k] ? 'selected' : ''}>${esc(c.nome)} ${c.ano}</option>`).join('')}</select>`;
+      else if (tipo === 'tipo') inp = `<select id="oc-f-${k}"><option value="cota">Cota de indústria</option><option value="venda" ${x[k] === 'venda' ? 'selected' : ''}>Venda (ingresso, brinde, ativação)</option></select>`;
+      else if (tipo === 'status') inp = `<input id="oc-f-${k}" list="oc-sts" value="${v}"><datalist id="oc-sts">${sts.map(s => `<option value="${esc(s)}">`).join('')}</datalist>`;
+      else if (tipo === 'ind') inp = `<input id="oc-f-${k}" list="lista-industrias" value="${v}">`;
+      else if (tipo === 'trade') inp = `<input id="oc-f-${k}" list="oc-trades" value="${v}"><datalist id="oc-trades">${CFG.trades.map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
+      else inp = `<input id="oc-f-${k}" type="${tipo || 'text'}" ${tipo === 'number' ? 'step="0.01" min="0"' : ''} value="${v}">`;
+      return `<div class="fg"><label>${lbl}</label>${inp}</div>`;
+    }).join('');
+    $('oc-m-excluir').style.display = id ? '' : 'none';
+    $('oc-modal').classList.add('open');
+  }
+  const fechar = () => $('oc-modal').classList.remove('open');
+
+  async function salvar() {
+    const { tab, id } = edit, lista = tab === 'rec' ? rec : desp, d = {};
+    CAMPOS[tab].forEach(([k, , tipo]) => { const v = $('oc-f-' + k).value.trim(); d[k] = tipo === 'number' ? Number(v || 0) : v; });
+    if (!d.campanha_id || !(tab === 'rec' ? d.industria : d.item)) { toast('Preencha os campos obrigatórios (*)'); return; }
+    try {
+      if (!id) {
+        d.ordem = lista.reduce((m, i) => Math.max(m, i.ordem || 0), 0) + 1;
+        const novo = USE_SB ? (await sbFetch(TAB[tab], { method: 'POST', body: JSON.stringify(d) }))[0] : { ...d, id: crypto.randomUUID() };
+        lista.push(novo);
+      } else {
+        if (USE_SB) await sbFetch(`${TAB[tab]}?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(d) });
+        Object.assign(lista.find(i => String(i.id) === id), d);
+      }
+      salvarLocal(); fechar(); render(); toast('✅ Lançamento salvo!');
+    } catch (e) { console.error(e); toast('Erro ao salvar.'); }
+  }
+  async function excluir() {
+    const { tab, id } = edit;
+    if (!confirm('Excluir este lançamento?')) return;
+    try {
+      if (USE_SB) await sbFetch(`${TAB[tab]}?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' });
+      if (tab === 'rec') rec = rec.filter(i => String(i.id) !== id); else desp = desp.filter(i => String(i.id) !== id);
+      salvarLocal(); fechar(); render(); toast('Lançamento excluído.');
+    } catch (e) { console.error(e); toast('Erro ao excluir.'); }
+  }
+  async function novaCampanha() {
+    const nome = (prompt('Nome da nova campanha:') || '').trim();
+    if (!nome) return;
+    const ano = parseInt(prompt('Ano da campanha:', new Date().getFullYear()), 10);
+    if (!ano) return;
+    const c = { id: nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + ano, nome, ano };
+    if (camp.some(x => x.id === c.id)) { toast('Essa campanha já existe.'); return; }
+    try {
+      if (USE_SB) await sbFetch(TAB.camp, { method: 'POST', body: JSON.stringify(c) });
+      camp.push(c); F.ano = String(ano); F.camp = c.id; salvarLocal(); render(); toast('✅ Campanha criada!');
+    } catch (e) { console.error(e); toast('Erro ao criar campanha.'); }
+  }
+  function exportar() {
+    if (typeof XLSX === 'undefined') { toast('Biblioteca de Excel não carregou. Verifique a conexão.'); return; }
+    const tab = F.aba === 'rec' ? 'rec' : 'desp', lista = filtrar(tab === 'rec' ? rec : desp, F.aba !== 'resumo');
+    if (!lista.length) { toast('Nada para exportar.'); return; }
+    const linhas = lista.map(x => CAMPOS[tab].map(([k, , t]) => k === 'campanha_id' ? nomeCamp(x[k]) : t === 'number' ? Number(x[k] || 0) : String(x[k] ?? '')));
+    const ws = XLSX.utils.aoa_to_sheet([CAMPOS[tab].map(c => c[1].replace(' *', '')), ...linhas]);
+    const col = CAMPOS[tab].findIndex(c => c[0] === 'valor');
+    linhas.forEach((_, i) => ws[XLSX.utils.encode_cell({ r: i + 1, c: col })].z = '"R$" #,##0.00');
+    ws['!cols'] = CAMPOS[tab].map(c => ({ wch: c[0] === 'item' || c[0] === 'industria' ? 34 : 18 }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, tab === 'rec' ? 'Receitas' : 'Ordens de compra');
+    XLSX.writeFile(wb, (tab === 'rec' ? 'Receitas' : 'Ordens_de_compra') + '_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+  }
+
+  /* ── MONTAGEM ── */
+  function montar() {
+    document.body.insertAdjacentHTML('beforeend', `
+    <style>#page-oc .atab td{font-size:12px}</style>
+    <div class="page" id="page-oc"><div class="container" style="max-width:1300px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        <div id="oc-filtros" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" id="oc-nova-camp">+ Campanha</button><button class="btn-xls" id="oc-exp">📥 Exportar Excel</button></div>
+      </div>
+      <div id="oc-root">
+        <div class="kpi-grid" id="oc-kpis"></div>
+        <div class="card">
+          <div class="card-head" style="gap:10px;flex-wrap:wrap">
+            <div id="oc-abas" style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="kb-chip" data-aba="resumo">Resumo por campanha</button>
+              <button class="kb-chip" data-aba="desp">Ordens de compra (despesas)</button>
+              <button class="kb-chip" data-aba="rec">Cotas e vendas (receitas)</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input id="oc-busca" class="ger-table-search" style="width:250px" placeholder="Buscar item, OC, NF, fornecedor...">
+              <select id="oc-status" class="ger-table-select"></select>
+              <button class="btn btn-primary btn-sm" id="oc-novo"></button>
+            </div>
+          </div>
+          <div style="overflow-x:auto" id="oc-tabela"></div>
+        </div>
+      </div>
+    </div></div>
+    <div class="modal-bg" id="oc-modal"><div class="modal" style="max-width:680px">
+      <div class="modal-title" id="oc-m-titulo"></div>
+      <div class="form-grid" id="oc-m-campos"></div>
+      <div class="modal-footer"><button class="btn btn-danger btn-sm" id="oc-m-excluir" style="margin-right:auto">Excluir</button>
+        <button class="btn btn-ghost" id="oc-m-cancelar">Cancelar</button><button class="btn btn-primary" id="oc-m-salvar">Salvar</button></div>
+    </div></div>`);
+
+    document.querySelectorAll('#oc-abas [data-aba]').forEach(b => b.onclick = () => { F.aba = b.dataset.aba; F.status = F.busca = ''; $('oc-busca').value = ''; render(); });
+    $('oc-busca').oninput = e => { F.busca = e.target.value; tabela(); };
+    $('oc-status').onchange = e => { F.status = e.target.value; tabela(); };
+    $('oc-novo').onclick = () => abrirModal(F.aba === 'rec' ? 'rec' : 'desp');
+    $('oc-nova-camp').onclick = novaCampanha;
+    $('oc-exp').onclick = exportar;
+    $('oc-m-salvar').onclick = salvar;
+    $('oc-m-excluir').onclick = excluir;
+    $('oc-m-cancelar').onclick = fechar;
+    $('oc-modal').addEventListener('click', e => { if (e.target === $('oc-modal')) fechar(); });
+  }
+  montar();
+  window.ocAtualizar = async () => { await carregar(); render(); };
 })();
 </script>
 </body>
