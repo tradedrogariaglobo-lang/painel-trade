@@ -3649,5 +3649,158 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   window.ocAtualizar = async () => { await carregar(); render(); };
 })();
 </script>
+<!-- ════════ INÍCIO · CAMPOS OBRIGATÓRIOS DO LANÇAMENTO ════════
+     Colar inteiro imediatamente ANTES de </body>.
+     Para remover, apague do INÍCIO ao FIM. -->
+<style>
+.campo-erro{border:2px solid #E03B3B!important;box-shadow:0 0 0 3px rgba(224,59,59,.14)!important;}
+#erros-acordo{display:none;margin-top:14px;padding:12px 16px;border:1.5px solid #E03B3B;border-radius:9px;background:#FEF2F2;color:#991B1B;font-size:13px;}
+#erros-acordo ul{margin:6px 0 0 18px;}
+</style>
+<script>
+(function(){
+  // Mude para false se algum destes puder ficar em branco
+  const EXIGIR_NUMERO = true;
+  const EXIGIR_VISIBILIDADE = true;
+
+  const $ = id => document.getElementById(id);
+  const centavos = v => Math.round(v * 100);
+  const NOMES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+  // ── meses disponíveis até Dez/28 (a lista original terminava em Mar/27) ──
+  [27,28].forEach(ano => NOMES.forEach(m => {
+    const c = m + '/' + ano;
+    if (!MESES.includes(c)) {
+      MESES.push(c);
+      const sel = $('ger-mes-sel'); if (sel) sel.add(new Option(c, c));
+    }
+  }));
+
+  // ── parcelas: começam no mês atual e a soma fecha com o total ──
+  const gerarOriginal = window.gerarParcelas;
+  window.gerarParcelas = function(){
+    gerarOriginal();
+    const qtde = parseInt($('f-qtde-parcelas').value) || 0;
+    if (!qtde) return;
+    const hoje = new Date();
+    const inicio = Math.max(0, MESES.indexOf(NOMES[hoje.getMonth()] + '/' + String(hoje.getFullYear()).slice(2)));
+    const total = centavos(moneyVal('f-valor-total'));
+    const base = Math.floor(total / qtde);
+    for (let i = 1; i <= qtde; i++) {
+      $('parc-comp-' + i).value = MESES[Math.min(inicio + i - 1, MESES.length - 1)];
+      $('parc-val-' + i).value = fmtMoney((i === qtde ? total - base * (qtde - 1) : base) / 100);
+    }
+  };
+  // recalcula depois que a máscara de R$ formata o valor digitado
+  $('f-valor-total').addEventListener('masked', () => { window.gerarParcelas(); renderFormVis(); });
+
+  // ── "Limpar" volta o tipo de parcelamento para Fixo (antes ficava em branco) ──
+  const limparOriginal = window.limparForm;
+  window.limparForm = function(){ limparOriginal(); $('f-tipo-parcela').value = 'fixo'; limparErros(); };
+
+  // ── visibilidade só entra na lista com vigência completa ──
+  const addOriginal = window.addVisibilidade;
+  window.addVisibilidade = function(){
+    if (!$('f-vis-inicio').value || !$('f-vis-fim').value) { toast('Informe o início e o fim da vigência.'); return; }
+    addOriginal();
+  };
+
+  function limparErros(){
+    document.querySelectorAll('.campo-erro').forEach(e => e.classList.remove('campo-erro'));
+    const c = $('erros-acordo'); if (c) c.style.display = 'none';
+  }
+
+  function validar(){
+    limparErros();
+    const erros = [];
+    const falha = (id, msg) => { erros.push(msg); if (id && $(id)) $(id).classList.add('campo-erro'); };
+    const vazio = id => !$(id).value.trim();
+
+    if (vazio('f-trade'))     falha('f-trade', 'Nome do Trade');
+    if (EXIGIR_NUMERO && vazio('f-n-acordo')) falha('f-n-acordo', 'Nº do acordo');
+    if (vazio('f-nome'))      falha('f-nome', 'Nome do Acordo');
+    if (vazio('f-industria')) falha('f-industria', 'Indústria / Fornecedor');
+    const total = moneyVal('f-valor-total');
+    if (total <= 0)           falha('f-valor-total', 'Valor Total do Acordo');
+    if (vazio('f-cat-vis'))   falha('f-cat-vis', 'Tipo de ação');
+
+    const pendente = ['f-vis-tipo','f-vis-valor','f-vis-inicio','f-vis-fim'].filter(id => $(id).value);
+    if (pendente.length) falha(pendente[0], 'Visibilidade preenchida e não adicionada: clique em "+ Adicionar" ou apague os campos');
+    if (EXIGIR_VISIBILIDADE && !formVis.length) falha('f-vis-tipo', 'Visibilidade: adicione ao menos um item (tipo, valor, início e fim)');
+    if (formVis.length && total > 0) {
+      const soma = formVis.reduce((s,v) => s + v.valor, 0);
+      if (centavos(soma) !== centavos(total)) falha(null, 'Soma das visibilidades (' + fmtMoney(soma) + ') diferente do valor total');
+    }
+
+    const qtde = parseInt($('f-qtde-parcelas').value) || 0;
+    if (!qtde) falha('f-qtde-parcelas', 'Quantidade de parcelas');
+    if (vazio('f-tipo-parcela')) falha('f-tipo-parcela', 'Tipo de parcelamento');
+    let soma = 0;
+    for (let i = 1; i <= qtde; i++) {
+      const valor = parseMoney($('parc-val-' + i)?.value);
+      soma += valor;
+      if (valor <= 0) falha('parc-val-' + i, 'Valor da parcela ' + i);
+      if (!$('parc-comp-' + i)?.value)   falha('parc-comp-' + i, 'Competência da parcela ' + i);
+      if (!$('parc-status-' + i)?.value) falha('parc-status-' + i, 'Status da parcela ' + i);
+    }
+    if (qtde && total > 0 && centavos(soma) !== centavos(total))
+      falha(null, 'Soma das parcelas (' + fmtMoney(soma) + ') diferente do valor total');
+
+    if (!$('f-planograma').files.length) falha('f-planograma', 'E-mail com o acordo da indústria (anexo)');
+    return erros;
+  }
+
+  function mostrar(erros){
+    let c = $('erros-acordo');
+    if (!c) {
+      c = document.createElement('div'); c.id = 'erros-acordo'; c.setAttribute('role','alert');
+      $('f-observacao').closest('.fg').after(c);
+    }
+    c.innerHTML = '<strong>Para salvar, corrija:</strong><ul>' + erros.map(e => '<li>' + e + '</li>').join('') + '</ul>';
+    c.style.display = 'block';
+    c.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+
+  // ── salvar: valida, impede clique duplo e não grava se o anexo falhar ──
+  const salvarOriginal = window.salvarAcordo;
+  let salvando = false;
+  window.salvarAcordo = async function(){
+    if (salvando) return;
+    const erros = validar();
+    if (erros.length) { mostrar(erros); toast('Preencha os campos obrigatórios (*)'); return; }
+
+    salvando = true;
+    const fetchOriginal = window.fetch, sbOriginal = window.sbFetch;
+    let anexoFalhou = false;
+    window.fetch = async function(url, opts){
+      if (!String(url).includes('/storage/v1/object/')) return fetchOriginal.call(window, url, opts);
+      try {
+        const r = await fetchOriginal.call(window, url, opts);
+        if (!r.ok) anexoFalhou = true;
+        return r;
+      } catch (e) { anexoFalhou = true; throw e; }
+    };
+    window.sbFetch = function(path, opts){
+      if (anexoFalhou && opts && opts.method === 'POST') return Promise.reject(new Error('Anexo não enviado'));
+      return sbOriginal(path, opts);
+    };
+    try {
+      await salvarOriginal();
+      if (anexoFalhou) { mostrar(['O anexo não foi enviado. O acordo NÃO foi salvo. Tente novamente.']); toast('Anexo não enviado. Acordo não salvo.', 5000); }
+    } finally {
+      window.fetch = fetchOriginal; window.sbFetch = sbOriginal; salvando = false;
+    }
+  };
+
+  // ── asteriscos e retirada do destaque vermelho ao corrigir ──
+  ['f-n-acordo','f-vis-tipo','f-vis-valor','f-vis-inicio','f-vis-fim','f-tipo-parcela','f-planograma'].forEach(id => {
+    if ((id === 'f-n-acordo' && !EXIGIR_NUMERO) || (id.startsWith('f-vis') && !EXIGIR_VISIBILIDADE)) return;
+    const l = $(id)?.closest('.fg')?.querySelector('label');
+    if (l && !l.textContent.includes('*')) l.textContent += ' *';
+  });
+  ['input','change'].forEach(ev => document.addEventListener(ev, e => e.target.classList?.remove('campo-erro')));
+})();
+</script>
+<!-- ════════ FIM · CAMPOS OBRIGATÓRIOS DO LANÇAMENTO ════════ -->
 </body>
 </html>
