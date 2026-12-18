@@ -706,6 +706,7 @@ img,svg{max-width:100%;}
     <button class="nav-btn" onclick="showPage('kanban')">Kanban</button>
     <button class="nav-btn" onclick="showPage('acompanhar')">Acompanhamento</button>
     <button class="nav-btn" onclick="showPage('gerencial')">Painel Gerencial</button>
+    <button class="nav-btn" onclick="showPage('resumo')">Resumo Investimentos</button>
     <button class="nav-btn" onclick="showPage('oc')">Ordens de Compra</button>
     <button class="nav-btn" onclick="showPage('config')">Configurações</button>
   </nav>
@@ -1602,6 +1603,7 @@ function refreshActivePage() {
   if (document.getElementById('page-gerencial')?.classList.contains('active'))  renderGerencial();
   if (document.getElementById('page-config')?.classList.contains('active') && cfgLiberado) renderConfig();
   if (document.getElementById('page-oc')?.classList.contains('active'))         window.ocAtualizar?.();
+  if (document.getElementById('page-resumo')?.classList.contains('active'))     window.resAtualizar?.();   // resumo
 }
 
 // ══════════════════════════════════════════════
@@ -2066,12 +2068,13 @@ function showPage(id) {
   document.getElementById('page-'+id).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
   if (typeof event !== 'undefined' && event?.currentTarget) event.currentTarget.classList.add('active');
-  else { const btns=[...document.querySelectorAll('.nav-btn')]; const i=['lancar','kanban','acompanhar','gerencial','oc','config'].indexOf(id); if(btns[i]) btns[i].classList.add('active'); }
+  else { const btns=[...document.querySelectorAll('.nav-btn')]; const i=['lancar','kanban','acompanhar','gerencial','resumo','oc','config'].indexOf(id); if(btns[i]) btns[i].classList.add('active'); }
   if (id==='kanban')     renderKanban();
   if (id==='acompanhar') renderAcompanhamento();
   if (id==='gerencial')  renderGerencial();
   if (id==='config')     { if (cfgLiberado) renderConfig(); }
   if (id==='oc')         window.ocAtualizar?.();
+  if (id==='resumo')     window.resAtualizar?.();   // resumo
   updateMeta();
   refreshData();
 }
@@ -3649,6 +3652,417 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   window.ocAtualizar = async () => { await carregar(); render(); };
 })();
 </script>
+<!-- ════════ INÍCIO · MÓDULO RESUMO DE INVESTIMENTOS ════════
+     Substitui a planilha RESUMO_INVESTIMENTOS_TRADE.
+     Dados manuais ficam na tabela "configuracoes" (chave resumo_investimentos); o restante vem dos acordos lançados.
+     Para remover: apague deste comentário até o FIM correspondente, o botão "Resumo Investimentos" do menu
+     e as 3 linhas marcadas com "resumo" em showPage / refreshActivePage. -->
+<style>
+#page-resumo .res-kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--ice);font-size:13px;}
+#page-resumo .res-kv:last-of-type{border-bottom:none;}
+#page-resumo .res-kv .k{color:var(--gray);font-weight:600;}
+#page-resumo .res-kv .v{font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;}
+#page-resumo .res-kv.tot{border-top:2px solid var(--navy);margin-top:4px;padding-top:12px;}
+#page-resumo .res-kv.tot .k{color:var(--navy);font-weight:900;}
+#page-resumo .res-tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:middle;background:var(--ice);color:var(--royal);}
+#page-resumo .res-tag.man{background:#FEF3C7;color:#854D0E;}
+#page-resumo .res-note{font-size:11px;color:var(--gray);margin-top:12px;line-height:1.45;}
+#page-resumo .res-banner{padding:11px 16px;border-radius:9px;margin-bottom:16px;font-size:13px;background:#FEF3C7;color:#854D0E;border:1.5px solid #FCD34D;}
+#page-resumo .res-banner.err{background:#FEF2F2;color:#991B1B;border-color:#FCA5A5;}
+#page-resumo .res-sel{font-family:var(--font);font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;border:1.5px solid var(--border);cursor:pointer;outline:none;}
+#page-resumo .res-sel.sim{background:#FEE2E2;color:#991B1B;border-color:#FCA5A5;}
+#page-resumo .res-sel.nao{background:#DCFCE7;color:#166534;border-color:#86EFAC;}
+#page-resumo .res-ind-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 24px;border-bottom:1px solid var(--border);background:var(--ice2);}
+#page-resumo .res-ind-resumo{font-size:12px;color:var(--gray);margin-left:auto;}
+#page-resumo .res-ind-resumo strong{color:var(--navy);}
+#page-resumo .res-ind-add{display:flex;gap:8px;padding:14px 24px;border-top:1px solid var(--border);}
+#page-resumo .res-ind-add input{flex:1;min-width:0;font-family:var(--font);font-size:14px;border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;outline:none;}
+#page-resumo .res-ind-add input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(58,122,196,.18);}
+@media(max-width:600px){#page-resumo .res-ind-bar,#page-resumo .res-ind-add{padding:12px 14px;}#page-resumo .res-ind-resumo{margin-left:0;width:100%;}#page-resumo .res-ind-add .btn{width:auto;flex-shrink:0;}}
+</style>
+<script>
+(function () {
+  'use strict';
+  const CHAVE = 'resumo_investimentos';
+
+  // Valores iniciais vindos da planilha RESUMO_INVESTIMENTOS_TRADE.xlsx.
+  // Valem só até a primeira gravação; depois passa a valer o que está no banco.
+  // industrias: nome -> inadimplente (true = SIM)
+  const SEED = {
+    ano: 2026,
+    aprovado: 12604058.56,
+    budget_andamento: 0,
+    sem_retorno: 0,
+    valor_ano_anterior: 11831698.08,
+    faturamento: 929923809,
+    fat_periodo: 'até Agosto',
+    industrias: {
+      'ASPEN PHARMA': true, 'NIVEA': false, 'HALEON': true, 'ESSITY': true, 'BIOLAB-SANUS FARMA': true,
+      'DANONE': true, 'BAYER OTC': false, 'HYPERA OTC': true, 'SANOFI (OPELLA)': false, 'RECKITT': true
+    }
+  };
+
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = v => Number(v) || 0;
+  const chave = s => String(s || '').trim().toUpperCase();
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const pc = (v, d = 1) => v == null ? '—' : (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+  const corSinal = v => v == null ? 'var(--gray)' : v >= 0 ? 'var(--success)' : 'var(--danger)';
+
+  let R = clone(SEED), salvo = false, falhaLeitura = false;
+  let fBusca = '', fStatus = '';
+
+  /* ── DADOS ── */
+  async function carregar() {
+    falhaLeitura = false;
+    try {
+      let v = null;
+      if (USE_SB) { const r = await sbFetch('configuracoes?chave=eq.' + CHAVE); v = r && r[0] ? r[0].valor : null; }
+      else v = JSON.parse(localStorage.getItem('res_investimentos') || 'null');
+      if (v) { R = { ...clone(SEED), ...v }; R.industrias = { ...(v.industrias || {}) }; salvo = true; }
+      else { R = clone(SEED); salvo = false; }
+    } catch (e) {
+      console.warn('Resumo de investimentos: falha ao ler os dados salvos.', e);
+      falhaLeitura = true;
+    }
+  }
+  async function gravar() {
+    R.atualizado_em = new Date().toISOString();
+    if (USE_SB) {
+      await sbFetch('configuracoes', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates,return=representation',
+        body: JSON.stringify({ chave: CHAVE, valor: R, atualizado_em: R.atualizado_em })
+      });
+    } else localStorage.setItem('res_investimentos', JSON.stringify(R));
+    salvo = true;
+  }
+  // Lê a versão mais recente, aplica a mudança e grava (evita sobrescrever o que outra pessoa alterou)
+  async function mudar(mut) {
+    await carregar();
+    if (falhaLeitura) { toast('Não foi possível ler os dados salvos. Verifique a conexão e tente de novo.', 4200); return false; }
+    mut(R);
+    try { await gravar(); return true; }
+    catch (e) { console.error(e); toast('Erro ao salvar. Verifique o Supabase.'); return false; }
+  }
+
+  /* ── CÁLCULOS (mesmas fórmulas da planilha) ── */
+  function calc() {
+    const aprovado = num(R.aprovado), budget = num(R.budget_andamento), sem = num(R.sem_retorno);
+    const lancado = acordos.reduce((s, a) => s + num(a.valor_total), 0);
+    const ant = num(R.valor_ano_anterior), fat = num(R.faturamento), meta = num(META);
+    const tramite = Math.max(0, aprovado - lancado);
+    return {
+      aprovado, budget, sem, totalPlano: aprovado + budget + sem,
+      lancado, tramite,
+      pctLanc: aprovado > 0 ? lancado / aprovado : null,
+      pctGap: aprovado > 0 ? tramite / aprovado : null,
+      ant, evol: ant > 0 ? aprovado / ant - 1 : null, atingAnt: ant > 0 ? aprovado / ant : null,
+      fat, repr: fat > 0 ? aprovado / fat : null,
+      meta, gapMeta: aprovado - meta,
+      pctGapMeta: meta > 0 ? aprovado / meta - 1 : null,
+      atingMeta: meta > 0 ? aprovado / meta : null
+    };
+  }
+
+  // lista de indústrias = as marcadas aqui + todas que já têm acordo lançado
+  function linhas() {
+    const mapa = {};
+    Object.keys(R.industrias || {}).forEach(n => { mapa[chave(n)] = n; });
+    acordos.forEach(a => { const k = chave(a.industria); if (k && !mapa[k]) mapa[k] = k; });
+    return Object.keys(mapa).map(k => {
+      const ac = acordos.filter(a => chave(a.industria) === k);
+      const ids = new Set(ac.map(a => a.id));
+      const ps = parcelas.filter(p => ids.has(p.acordo_id));
+      return {
+        nome: mapa[k], k, qtd: ac.length,
+        contratado: ac.reduce((s, a) => s + num(a.valor_total), 0),
+        arrecadado: ps.reduce((s, p) => s + num(p.valor_recebido), 0),
+        aberto: ps.filter(p => p.status === 'atrasado').reduce((s, p) => s + Math.max(0, num(p.valor_previsto) - num(p.valor_recebido)), 0),
+        inad: !!(R.industrias || {})[mapa[k]] || !!(R.industrias || {})[k]
+      };
+    }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
+
+  /* ── TELA ── */
+  const kv = (k, v, { tag = '', tot = false, cor = '' } = {}) =>
+    `<div class="res-kv${tot ? ' tot' : ''}"><span class="k">${k}${tag}</span><span class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</span></div>`;
+  const TAG_SIS = '<span class="res-tag">do sistema</span>', TAG_MAN = '<span class="res-tag man">manual</span>';
+
+  function render() {
+    if (!$('res-root')) return;
+    const c = calc(), ano = num(R.ano) || 2026, ant = ano - 1, L = linhas();
+    const nInad = L.filter(l => l.inad).length;
+
+    $('res-aviso').innerHTML = falhaLeitura
+      ? '<div class="res-banner err">Não foi possível ler os dados salvos do resumo. Os valores abaixo são os iniciais e a edição está bloqueada até a conexão voltar.</div>'
+      : !salvo ? '<div class="res-banner">Valores iniciais importados da planilha, ainda não gravados no sistema. Revise em <strong>Editar valores</strong> e salve.</div>' : '';
+    $('res-titulo').textContent = 'Resumo de investimentos trade ' + ano;
+    $('res-sub').textContent = R.atualizado_em
+      ? 'Última atualização dos valores manuais: ' + new Date(R.atualizado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+      : 'Valores manuais ainda não gravados';
+    $('res-edit').disabled = falhaLeitura;
+
+    const pctMeta = c.atingMeta == null ? 0 : Math.min(c.atingMeta * 100, 100);
+    $('res-meta').innerHTML = `
+      <div class="ger-meta-left"><div class="ger-kpi-label">Meta ${ano}</div><div class="ger-kpi-value">${fmt(c.meta)}</div></div>
+      <div class="ger-meta-mid">
+        <div class="ger-meta-track"><div class="ger-meta-fill" style="width:${pctMeta.toFixed(1)}%"></div></div>
+        <div class="ger-meta-info"><span>Aprovado ${fmt(c.aprovado, true)} · ${pc(c.atingMeta)} da meta</span><span style="color:${corSinal(c.gapMeta)};font-weight:700">Gap ${fmt(c.gapMeta)}</span></div>
+      </div>
+      <div style="flex-shrink:0"><button class="btn btn-ghost btn-sm" onclick="abrirEditMeta()">&#9998; Editar meta</button></div>`;
+
+    $('res-kpis').innerHTML = [
+      ['💰', '#E6F4EA', 'var(--success)', 'Aprovado ' + ano, fmt(c.aprovado, true), '', c.evol == null ? '' : `${c.evol >= 0 ? '↑' : '↓'} ${pc(Math.abs(c.evol))} vs ${ant}`, corSinal(c.evol)],
+      ['📋', '#EDF2F8', 'var(--royal)', 'Em acordos lançados', fmt(c.lancado, true), '', `${pc(c.pctLanc)} do aprovado`, 'var(--royal)'],
+      ['⏳', '#FEF3C7', 'var(--amber)', 'Em trâmite ou pendente', fmt(c.tramite, true), c.tramite > 0 ? 'color:var(--amber)' : 'color:var(--success)', `${pc(c.pctGap)} do aprovado`, 'var(--gray)'],
+      ['⚠', '#FEF2F2', 'var(--danger)', 'Indústrias inadimplentes', nInad, nInad ? 'color:var(--danger)' : '', `de ${L.length} indústrias`, 'var(--gray)']
+    ].map(([ic, bg, fg, lbl, val, st, sub, subCor]) => `
+      <div class="ger-kpi"><div class="ger-kpi-icon" style="background:${bg};color:${fg}">${ic}</div>
+        <div class="ger-kpi-label">${lbl}</div><div class="ger-kpi-value" style="${st}">${val}</div>
+        <div class="ger-kpi-sub"><span style="color:${subCor};font-weight:700">${sub}</span></div></div>`).join('');
+
+    $('res-plano').innerHTML =
+      kv('Aprovado', fmt(c.aprovado), { tag: TAG_MAN }) +
+      kv('Budget aprovado (em andamento)', fmt(c.budget), { tag: TAG_MAN }) +
+      kv('Sugestão de plano enviado (sem retorno / declinado)', fmt(c.sem), { tag: TAG_MAN }) +
+      kv('Total', fmt(c.totalPlano), { tot: true });
+
+    $('res-acordos').innerHTML =
+      kv('Total em acordos lançados', fmt(c.lancado), { tag: TAG_SIS }) +
+      kv('% acordos vs. aprovado', pc(c.pctLanc), { tag: TAG_SIS }) +
+      kv('Total em trâmite ou pendente', fmt(c.tramite), { tag: TAG_SIS, cor: c.tramite > 0 ? 'var(--amber)' : 'var(--success)' }) +
+      kv('% gap', pc(c.pctGap), { tag: TAG_SIS }) +
+      `<div class="res-note">Calculado sobre os acordos lançados em “Lançar Acordo”. Em trâmite = aprovado − lançado.</div>`;
+
+    $('res-comp').innerHTML =
+      kv('Valor ' + ant, fmt(c.ant), { tag: TAG_MAN }) +
+      kv('Valor ' + ano + ' (aprovado)', fmt(c.aprovado)) +
+      kv('% evolução', pc(c.evol), { cor: corSinal(c.evol) }) +
+      kv('% atingimento vs. ' + ant, pc(c.atingAnt)) +
+      kv('Faturamento da rede ' + esc(R.fat_periodo || ''), fmt(c.fat), { tag: TAG_MAN }) +
+      kv('% representatividade no faturamento da rede', pc(c.repr, 2));
+
+    $('res-metacard').innerHTML =
+      kv('Meta ' + ano, fmt(c.meta)) +
+      kv('R$ gap meta', fmt(c.gapMeta), { cor: corSinal(c.gapMeta) }) +
+      kv('% gap meta', pc(c.pctGapMeta), { cor: corSinal(c.pctGapMeta) }) +
+      kv('% atingimento da meta', pc(c.atingMeta)) +
+      `<div class="res-note">Comparado ao valor aprovado, como na planilha. A meta é a mesma da barra de progresso das outras telas.</div>`;
+
+    tabelaInd();
+  }
+
+  function tabelaInd() {
+    const L = linhas();
+    const q = fBusca.trim().toUpperCase();
+    const vis = L.filter(l => (!q || l.k.includes(q)) && (!fStatus || (fStatus === 'sim') === l.inad));
+    const nInad = L.filter(l => l.inad).length;
+    $('res-ind-resumo').innerHTML = `<strong>${L.length}</strong> indústria${L.length !== 1 ? 's' : ''} · <strong style="color:var(--danger)">${nInad}</strong> inadimplente${nInad !== 1 ? 's' : ''} · <strong style="color:var(--success)">${L.length - nInad}</strong> em dia`;
+    $('res-ind-tbody').innerHTML = vis.length ? vis.map(l => `
+      <tr>
+        <td style="font-weight:700;color:var(--navy)">${esc(l.nome)}</td>
+        <td style="font-size:12px;color:var(--gray)">${l.qtd}</td>
+        <td class="money">${l.qtd ? fmt(l.contratado) : '—'}</td>
+        <td class="money">${l.qtd ? fmt(l.arrecadado) : '—'}</td>
+        <td class="money" style="color:${l.aberto > 0 ? 'var(--danger)' : 'var(--gray)'}">${l.aberto > 0 ? fmt(l.aberto) : '—'}</td>
+        <td><select class="res-sel ${l.inad ? 'sim' : 'nao'}" data-ind="${esc(l.nome)}" ${falhaLeitura ? 'disabled' : ''}>
+          <option value="nao" ${l.inad ? '' : 'selected'}>Não</option><option value="sim" ${l.inad ? 'selected' : ''}>Sim</option></select></td>
+        <td>${l.qtd ? '' : `<button class="icon-btn" title="Remover da lista" data-rm="${esc(l.nome)}">&#10005;</button>`}</td>
+      </tr>`).join('')
+      : `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--gray)">Nenhuma indústria encontrada.</td></tr>`;
+  }
+
+  /* ── AÇÕES ── */
+  async function definirInad(nome, sim) {
+    const ok = await mudar(r => { r.industrias = r.industrias || {}; r.industrias[chave(nome)] = sim; });
+    render();
+    if (ok) toast(`${nome}: ${sim ? 'marcada como inadimplente' : 'marcada em dia'}.`);
+  }
+  async function addInd() {
+    const inp = $('res-ind-novo'), nome = chave(inp.value);
+    if (!nome) { toast('Informe o nome da indústria.'); return; }
+    if (linhas().some(l => l.k === nome)) { toast('Essa indústria já está na lista.'); return; }
+    const ok = await mudar(r => { r.industrias = r.industrias || {}; r.industrias[nome] = false; });
+    if (ok) { inp.value = ''; render(); toast('Indústria adicionada.'); }
+  }
+  async function removerInd(nome) {
+    if (!confirm(`Remover "${nome}" da lista?`)) return;
+    const ok = await mudar(r => { Object.keys(r.industrias || {}).forEach(n => { if (chave(n) === chave(nome)) delete r.industrias[n]; }); });
+    render();
+    if (ok) toast('Indústria removida.');
+  }
+
+  function abrirModal() {
+    $('res-f-ano').value = R.ano;
+    $('res-f-per').value = R.fat_periodo || '';
+    [['aprovado', 'aprovado'], ['budget', 'budget_andamento'], ['sem', 'sem_retorno'], ['ant', 'valor_ano_anterior'], ['fat', 'faturamento']]
+      .forEach(([id, k]) => { $('res-f-' + id).value = fmtMoney(num(R[k])); });
+    $('res-f-ant-lbl').textContent = 'Valor de ' + ((num(R.ano) || 2026) - 1) + ' (R$)';
+    $('res-modal').classList.add('open');
+  }
+  const fechar = () => $('res-modal').classList.remove('open');
+  async function salvarValores() {
+    const ano = parseInt($('res-f-ano').value, 10);
+    if (!ano || ano < 2000 || ano > 2100) { toast('Informe um ano de referência válido.'); return; }
+    const v = {
+      ano, fat_periodo: $('res-f-per').value.trim(),
+      aprovado: moneyVal('res-f-aprovado'), budget_andamento: moneyVal('res-f-budget'), sem_retorno: moneyVal('res-f-sem'),
+      valor_ano_anterior: moneyVal('res-f-ant'), faturamento: moneyVal('res-f-fat')
+    };
+    const ok = await mudar(r => Object.assign(r, v));
+    if (ok) { fechar(); render(); toast('✅ Resumo atualizado!'); }
+  }
+
+  /* ── EXCEL (mesmo desenho da planilha original + aba de indústrias) ── */
+  function exportar() {
+    if (typeof XLSX === 'undefined') { toast('Biblioteca de Excel não carregou. Verifique a conexão.'); return; }
+    const c = calc(), ano = num(R.ano) || 2026, ant = ano - 1, L = linhas();
+    const M = '"R$" #,##0.00', P = '0.0%', v = x => x == null ? '' : x;
+    const aoa = [
+      ['RESUMO INVESTIMENTOS TRADE ' + ano],
+      ['STATUS PLANO', 'VALOR'],
+      ['APROVADO', c.aprovado],
+      ['BUDGET APROVADO (EM ANDAMENTO)', c.budget],
+      ['SUGESTÃO PLANO ENVIADO (SEM RETORNO/DECLINADO)', c.sem],
+      ['TOTAL', c.totalPlano],
+      [],
+      ['ANO', ant, ano, '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
+      ['VALOR/%', c.ant, c.aprovado, v(c.evol), v(c.atingAnt), v(c.repr)],
+      [],
+      ['META ' + ano, 'R$ GAP META', '% GAP META', '% ATINGIMENTO META'],
+      [c.meta, c.gapMeta, v(c.pctGapMeta), v(c.atingMeta)],
+      [],
+      ['STATUS ACORDOS', 'VALOR'],
+      ['TOTAL EM ACORDOS LANÇADOS', c.lancado],
+      ['% ACORDOS VS. APROVADO', v(c.pctLanc)],
+      ['TOTAL EM TRÂMITE OU PENDENTE', c.tramite],
+      ['% GAP', v(c.pctGap)],
+      [],
+      ['FATURAMENTO ' + String(R.fat_periodo || '').toUpperCase(), c.fat]
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const z = (r, col, f) => { const cell = ws[XLSX.utils.encode_cell({ r, c: col })]; if (cell && cell.t === 'n') cell.z = f; };
+    [[2, 1], [3, 1], [4, 1], [5, 1], [8, 1], [8, 2], [11, 0], [11, 1], [14, 1], [16, 1], [19, 1]].forEach(([r, col]) => z(r, col, M));
+    [[8, 3], [8, 4], [8, 5], [11, 2], [11, 3], [15, 1], [17, 1]].forEach(([r, col]) => z(r, col, P));
+    ws['!cols'] = [46, 20, 20, 20, 20, 24].map(w => ({ wch: w }));
+
+    const nInad = L.filter(l => l.inad).length;
+    const sm = k => L.reduce((s, l) => s + l[k], 0);
+    const aoa2 = [['Indústria', 'Nº acordos', 'Contratado', 'Arrecadado', 'Em aberto', 'Inadimplente'],
+      ...L.map(l => [l.nome, l.qtd, l.contratado, l.arrecadado, l.aberto, l.inad ? 'SIM' : 'NÃO']),
+      ['TOTAL: ' + L.length + ' indústrias', sm('qtd'), sm('contratado'), sm('arrecadado'), sm('aberto'), nInad + ' inadimplentes']];
+    const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+    for (let r = 1; r < aoa2.length; r++) [2, 3, 4].forEach(col => { const cell = ws2[XLSX.utils.encode_cell({ r, c: col })]; if (cell) cell.z = M; });
+    ws2['!cols'] = [34, 12, 18, 18, 18, 20].map(w => ({ wch: w }));
+    ws2['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: L.length, c: 5 } }) };
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Resumo');
+    XLSX.utils.book_append_sheet(wb, ws2, 'Indústrias');
+    try {
+      XLSX.writeFile(wb, `Resumo_Investimentos_Trade_${ano}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      toast('✅ Excel exportado!');
+    } catch (e) { console.error(e); toast('Erro ao gerar o Excel.'); }
+  }
+
+  /* ── MONTAGEM ── */
+  function montar() {
+    document.body.insertAdjacentHTML('beforeend', `
+    <div class="page" id="page-resumo"><div class="ger-page" id="res-root">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <div>
+          <div id="res-titulo" style="font-size:17px;font-weight:900;letter-spacing:-.03em;color:var(--navy)"></div>
+          <div id="res-sub" style="font-size:12px;color:var(--gray);margin-top:1px"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" id="res-edit">&#9998; Editar valores</button>
+          <button class="btn-xls" id="res-exp">📥 Exportar Excel</button>
+        </div>
+      </div>
+      <div id="res-aviso"></div>
+      <div class="ger-meta-bar" id="res-meta"></div>
+      <div class="ger-kpi-row" id="res-kpis"></div>
+
+      <div class="ger-grid-2">
+        <div class="card"><div class="card-head"><div class="card-title">Status do plano</div></div><div class="card-body" id="res-plano"></div></div>
+        <div class="card"><div class="card-head"><div class="card-title">Status dos acordos</div></div><div class="card-body" id="res-acordos"></div></div>
+      </div>
+      <div class="ger-grid-2">
+        <div class="card"><div class="card-head"><div class="card-title">Comparativo anual e faturamento da rede</div></div><div class="card-body" id="res-comp"></div></div>
+        <div class="card"><div class="card-head"><div class="card-title">Meta: gap e atingimento</div></div><div class="card-body" id="res-metacard"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">Indústrias · inadimplência</div></div>
+        <div class="res-ind-bar">
+          <input type="text" id="res-ind-busca" class="ger-table-search" placeholder="Buscar indústria...">
+          <select id="res-ind-status" class="ger-table-select">
+            <option value="">Todas</option><option value="sim">Inadimplentes</option><option value="nao">Em dia</option>
+          </select>
+          <div class="res-ind-resumo" id="res-ind-resumo"></div>
+        </div>
+        <div style="overflow-x:auto"><table class="atab">
+          <thead><tr><th>Indústria</th><th>Acordos</th><th>Contratado</th><th>Arrecadado</th><th>Parcelas em aberto</th><th>Inadimplente</th><th></th></tr></thead>
+          <tbody id="res-ind-tbody"></tbody>
+        </table></div>
+        <div class="res-ind-add">
+          <input type="text" id="res-ind-novo" list="lista-industrias" placeholder="Adicionar indústria à lista (mesmo sem acordo lançado)">
+          <button class="btn btn-primary" id="res-ind-add">Adicionar</button>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="modal-bg" id="res-modal"><div class="modal" style="max-width:580px">
+      <div class="modal-title">Editar valores do resumo</div>
+      <div class="form-grid">
+        <div class="fg"><label>Ano de referência</label><input type="number" id="res-f-ano" min="2000" max="2100"></div>
+        <div class="fg"><label>Período do faturamento</label><input type="text" id="res-f-per" placeholder="Ex: até Agosto"></div>
+        <div class="fg"><label>Aprovado (R$)</label><input type="text" id="res-f-aprovado"></div>
+        <div class="fg"><label id="res-f-ant-lbl">Valor do ano anterior (R$)</label><input type="text" id="res-f-ant"></div>
+        <div class="fg"><label>Budget aprovado, em andamento (R$)</label><input type="text" id="res-f-budget"></div>
+        <div class="fg"><label>Sugestão enviada, sem retorno / declinado (R$)</label><input type="text" id="res-f-sem"></div>
+        <div class="fg full"><label>Faturamento da rede (R$)</label><input type="text" id="res-f-fat"></div>
+      </div>
+      <div style="font-size:11px;color:var(--gray);line-height:1.45;margin-top:4px">Acordos lançados, trâmite, gaps e percentuais são calculados sozinhos. A meta é editada pelo botão “Editar meta”.</div>
+      <div class="modal-footer"><button class="btn btn-ghost" id="res-m-cancelar">Cancelar</button><button class="btn btn-primary" id="res-m-salvar">Salvar</button></div>
+    </div></div>`);
+
+    ['aprovado', 'ant', 'budget', 'sem', 'fat'].forEach(id => moneyMask($('res-f-' + id)));
+    $('res-edit').onclick = () => pedirSenha(abrirModal, 'Editar valores do resumo');
+    $('res-exp').onclick = exportar;
+    $('res-m-salvar').onclick = salvarValores;
+    $('res-m-cancelar').onclick = fechar;
+    $('res-modal').addEventListener('click', e => { if (e.target === $('res-modal')) fechar(); });
+    $('res-ind-busca').oninput = e => { fBusca = e.target.value; tabelaInd(); };
+    $('res-ind-status').onchange = e => { fStatus = e.target.value; tabelaInd(); };
+    $('res-ind-add').onclick = addInd;
+    $('res-ind-novo').addEventListener('keydown', e => { if (e.key === 'Enter') addInd(); });
+    $('res-ind-tbody').addEventListener('change', e => { const s = e.target.closest('select[data-ind]'); if (s) definirInad(s.dataset.ind, s.value === 'sim'); });
+    $('res-ind-tbody').addEventListener('click', e => { const b = e.target.closest('button[data-rm]'); if (b) removerInd(b.dataset.rm); });
+  }
+  montar();
+
+  // se uma indústria for renomeada em Configurações, a marcação de inadimplência acompanha
+  const renomearOriginal = window.renomearEmCascata;
+  if (typeof renomearOriginal === 'function') {
+    window.renomearEmCascata = async function (grupo, antigo, novo) {
+      await renomearOriginal.apply(this, arguments);
+      if (grupo === 'industrias') {
+        const a = chave(antigo), b = chave(novo);
+        await mudar(r => {
+          Object.keys(r.industrias || {}).forEach(n => { if (chave(n) === a) { const val = r.industrias[n]; delete r.industrias[n]; r.industrias[b] = val; } });
+        });
+      }
+    };
+  }
+
+  let pendente = null;
+  window.resAtualizar = () => pendente || (pendente = (async () => { try { await carregar(); render(); } finally { pendente = null; } })());
+})();
+</script>
+<!-- ════════ FIM · MÓDULO RESUMO DE INVESTIMENTOS ════════ -->
 <!-- ════════ INÍCIO · CAMPOS OBRIGATÓRIOS DO LANÇAMENTO ════════
      Colar inteiro imediatamente ANTES de </body>.
      Para remover, apague do INÍCIO ao FIM. -->
