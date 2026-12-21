@@ -3710,6 +3710,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   const pc = (v, d = 1) => v == null ? '—' : (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
   const corSinal = v => v == null ? 'var(--gray)' : v >= 0 ? 'var(--success)' : 'var(--danger)';
 
+  // Indústrias da planilha industrias.xlsx (sem repetição). Entram uma única vez na lista, como "em dia";
+  // quem já estava marcada (Sim/Não) mantém a marcação.
+  const IND_PLANILHA = ["ACHE", "APSEN", "ASPEN PHARMA", "ATHLETICA NUTRITION", "BAYER OTC", "BAYER OTC (2025)", "BIC AMAZONIA", "BIM DISTRIBUIDORA", "BIODERMA", "BIOLAB-SANUS FARMA", "BL INDÚSTRIA OTICA LTDA", "BLOWTEX", "BOIRON", "CIMED", "COLGATE", "COMBE", "CONDOR", "COTY", "DANONE", "DKT DO BRASIL", "EMS GENERICO", "EMS GENÉRICO", "EMS MARCAS", "EMS OTC", "EMS PRESCRIÇÃO", "ESSITY", "EUCERIN", "EUROFARMA OTC", "GRANADO FARMACIAS", "GRUPO BOTICARIO", "HALEON", "HASKELL COSMETICOS", "HEBRON", "HISAMITSU", "HYPERA", "HYPERA OTC", "ISDIN", "KENVUE", "KENVUE BEAUTY", "KIMBERLY CLARK", "LIBBS", "LOLA", "LOREAL (HB)", "MAM BABY", "MAXINUTRI", "MEDLEY GENERICO", "MYRALIS PHARMA", "NEO QUÍMICA GENÉRICO", "NESTLE JB", "NIVEA", "NOVA QUÍMICA GENÉRICO", "PRINCIPIA", "PROCTER GAMBLE DO BRASIL (OTC)", "PROCTER OTC", "PROCTER PERFUMARIA", "RECKITT", "SANOFI (OPELLA)", "SKELT/CREAMY", "SOBRAL", "SOFTYS", "SUPLEY", "THERASKIN", "THERASKIN DERMO", "UNICHARM", "UNILEVER", "UNIÃO QUÍMICA", "WELLA", "ZAMBON"];
+
   let R = clone(SEED), salvo = false, falhaLeitura = false;
   let fBusca = '', fStatus = '';
 
@@ -3722,6 +3726,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       else v = JSON.parse(localStorage.getItem('res_investimentos') || 'null');
       if (v) { R = { ...clone(SEED), ...v }; R.industrias = { ...(v.industrias || {}) }; salvo = true; }
       else { R = clone(SEED); salvo = false; }
+      // importação única das indústrias da planilha
+      if (!R.import_planilha_ind) {
+        R.industrias = R.industrias || {};
+        const ja = new Set(Object.keys(R.industrias).map(chave));
+        IND_PLANILHA.forEach(n => { if (!ja.has(chave(n))) R.industrias[n] = false; });
+        R.import_planilha_ind = true;
+        if (salvo) await gravar();
+      }
     } catch (e) {
       console.warn('Resumo de investimentos: falha ao ler os dados salvos.', e);
       falhaLeitura = true;
