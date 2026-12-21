@@ -3678,6 +3678,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 #page-resumo .res-note{font-size:11px;color:var(--gray);margin-top:12px;line-height:1.45;}
 #page-resumo .res-banner{padding:11px 16px;border-radius:9px;margin-bottom:16px;font-size:13px;background:#FEF3C7;color:#854D0E;border:1.5px solid #FCD34D;}
 #page-resumo .res-banner.err{background:#FEF2F2;color:#991B1B;border-color:#FCA5A5;}
+#page-resumo .res-ed{cursor:text;border-bottom:1px dashed var(--gray-lt);transition:all .15s;border-radius:3px;}
+#page-resumo .res-ed:hover{color:var(--royal);border-bottom-color:var(--royal);background:var(--ice);}
+#page-resumo .res-ed.ovr::after{content:' •';color:var(--amber);font-weight:900;}
+#page-resumo .res-ed-in{font-family:var(--font);font-size:13px;font-weight:700;width:150px;max-width:100%;padding:3px 8px;border:1.5px solid var(--blue);border-radius:6px;outline:none;color:var(--text);text-align:right;box-shadow:0 0 0 3px rgba(58,122,196,.18);}
+#page-resumo .res-cmp .res-ed-in{width:100%;font-size:12px;}
+#page-resumo .res-ind-bar .res-hint{font-size:11px;color:var(--gray);}
 #page-resumo .res-sel{font-family:var(--font);font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;border:1.5px solid var(--border);cursor:pointer;outline:none;}
 #page-resumo .res-sel.sim{background:#FEE2E2;color:#991B1B;border-color:#FCA5A5;}
 #page-resumo .res-sel.nao{background:#DCFCE7;color:#166534;border-color:#86EFAC;}
@@ -3770,20 +3776,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 
   /* ── CÁLCULOS (mesmas fórmulas da planilha) ── */
   function calc() {
+    const ov = R.ov || {};
+    const O = (k, v) => (ov[k] != null && ov[k] !== '' && !isNaN(Number(ov[k]))) ? Number(ov[k]) : v;
     const aprovado = num(R.aprovado), budget = num(R.budget_andamento), sem = num(R.sem_retorno);
-    const lancado = acordos.reduce((s, a) => s + num(a.valor_total), 0);
+    const lancado = O('lancado', acordos.reduce((s, a) => s + num(a.valor_total), 0));
     const ant = num(R.valor_ano_anterior), fat = num(R.faturamento), meta = num(META);
-    const tramite = Math.max(0, aprovado - lancado);
+    const tramite = O('tramite', Math.max(0, aprovado - lancado));
     return {
-      aprovado, budget, sem, totalPlano: aprovado + budget + sem,
+      aprovado, budget, sem, totalPlano: O('totalPlano', aprovado + budget + sem),
       lancado, tramite,
-      pctLanc: aprovado > 0 ? lancado / aprovado : null,
-      pctGap: aprovado > 0 ? tramite / aprovado : null,
-      ant, evol: ant > 0 ? aprovado / ant - 1 : null, atingAnt: ant > 0 ? aprovado / ant : null,
-      fat, repr: fat > 0 ? aprovado / fat : null,
-      meta, gapMeta: aprovado - meta,
-      pctGapMeta: meta > 0 ? aprovado / meta - 1 : null,
-      atingMeta: meta > 0 ? aprovado / meta : null
+      pctLanc: O('pctLanc', aprovado > 0 ? lancado / aprovado : null),
+      pctGap: O('pctGap', aprovado > 0 ? tramite / aprovado : null),
+      ant, evol: O('evol', ant > 0 ? aprovado / ant - 1 : null), atingAnt: O('atingAnt', ant > 0 ? aprovado / ant : null),
+      fat, repr: O('repr', fat > 0 ? aprovado / fat : null),
+      meta, gapMeta: O('gapMeta', aprovado - meta),
+      pctGapMeta: O('pctGapMeta', meta > 0 ? aprovado / meta - 1 : null),
+      atingMeta: O('atingMeta', meta > 0 ? aprovado / meta : null)
     };
   }
 
@@ -3796,41 +3804,57 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       const ac = acordos.filter(a => chave(a.industria) === k);
       const ids = new Set(ac.map(a => a.id));
       const ps = parcelas.filter(p => ids.has(p.acordo_id));
+      const io = (R.ind_ov || {})[k] || {};
+      const P = (f, v) => io[f] != null ? Number(io[f]) : v;
       return {
-        nome: mapa[k], k, qtd: ac.length,
-        contratado: ac.reduce((s, a) => s + num(a.valor_total), 0),
-        arrecadado: ps.reduce((s, p) => s + num(p.valor_recebido), 0),
-        aberto: ps.filter(p => p.status === 'atrasado').reduce((s, p) => s + Math.max(0, num(p.valor_previsto) - num(p.valor_recebido)), 0),
+        nome: mapa[k], k, real: ac.length,
+        qtd: P('qtd', ac.length),
+        contratado: P('contratado', ac.reduce((s, a) => s + num(a.valor_total), 0)),
+        arrecadado: P('arrecadado', ps.reduce((s, p) => s + num(p.valor_recebido), 0)),
+        aberto: P('aberto', ps.filter(p => p.status === 'atrasado').reduce((s, p) => s + Math.max(0, num(p.valor_previsto) - num(p.valor_recebido)), 0)),
+        tem: ac.length > 0 || Object.keys(io).length > 0,
         inad: !!(R.industrias || {})[mapa[k]] || !!(R.industrias || {})[k]
       };
     }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   }
 
   /* ── TELA ── */
+  const MAN = ['aprovado', 'budget_andamento', 'sem_retorno', 'valor_ano_anterior', 'faturamento'];
+  const isOv = k => {
+    if (k.startsWith('i:')) { const [, kk, f] = k.split(':'); const o = (R.ind_ov || {})[decodeURIComponent(kk)]; return !!(o && o[f] != null); }
+    return !MAN.includes(k) && k !== 'meta' && !!(R.ov && R.ov[k] != null);
+  };
+  // valor clicável: texto exibido + valor bruto usado na edição
+  const ed = (k, t, txt, raw) =>
+    `<span class="res-ed${isOv(k) ? ' ovr' : ''}" data-k="${esc(k)}" data-t="${t}" data-raw="${raw == null || isNaN(raw) ? '' : raw}" title="Clique para editar${isOv(k) ? ' · valor editado (apague o conteúdo para voltar ao automático)' : ''}">${txt}</span>`;
+  const ovn = (k, v) => (R.ov && R.ov[k] != null) ? Number(R.ov[k]) : v;
+
   const kv = (k, v, { tag = '', tot = false, cor = '' } = {}) =>
     `<div class="res-kv${tot ? ' tot' : ''}"><span class="k">${k}${tag}</span><span class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</span></div>`;
   const TAG_SIS = '<span class="res-tag">do sistema</span>', TAG_MAN = '<span class="res-tag man">manual</span>';
+  const eM = (k, v, short) => ed(k, 'm', fmt(v, short), v);
+  const eP = (k, v, d) => ed(k, 'p', pc(v, d), v);
 
   function render() {
     if (!$('res-root')) return;
     const c = calc(), ano = num(R.ano) || 2026, ant = ano - 1, L = linhas();
-    const nInad = L.filter(l => l.inad).length;
+    const nInad = ovn('nInad', L.filter(l => l.inad).length), nInd = ovn('nInd', L.length);
 
     $('res-aviso').innerHTML = falhaLeitura
       ? '<div class="res-banner err">Não foi possível ler os dados salvos do resumo. Os valores abaixo são os iniciais e a edição está bloqueada até a conexão voltar.</div>'
-      : !salvo ? '<div class="res-banner">Valores iniciais importados da planilha, ainda não gravados no sistema. Revise em <strong>Editar valores</strong> e salve.</div>' : '';
+      : !salvo ? '<div class="res-banner">Valores iniciais importados da planilha, ainda não gravados no sistema. Clique em qualquer valor para editar (ou use <strong>Editar valores</strong>) e salve.</div>' : '';
     $('res-titulo').textContent = 'Resumo de investimentos trade ' + ano;
-    $('res-sub').textContent = R.atualizado_em
+    $('res-sub').textContent = (R.atualizado_em
       ? 'Última atualização dos valores manuais: ' + new Date(R.atualizado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-      : 'Valores manuais ainda não gravados';
+      : 'Valores manuais ainda não gravados') + ' · clique em qualquer valor para editar';
     $('res-edit').disabled = falhaLeitura;
 
     const pctMeta = c.atingMeta == null ? 0 : Math.min(c.atingMeta * 100, 100);
     $('res-meta').innerHTML = `
-      <div class="ger-meta-left"><div class="ger-kpi-label">Meta ${ano}</div><div class="ger-kpi-value">${fmt(c.meta)}</div></div>
+      <div class="ger-meta-left"><div class="ger-kpi-label">Meta ${ano}</div><div class="ger-kpi-value">${ed('meta', 'm', fmt(c.meta), c.meta)}</div></div>
       <div class="ger-meta-mid">
         <div class="ger-meta-track"><div class="ger-meta-fill" style="width:${pctMeta.toFixed(1)}%"></div></div>
-        <div class="ger-meta-info"><span>Aprovado ${fmt(c.aprovado, true)} · ${pc(c.atingMeta)} da meta</span><span style="color:${corSinal(c.gapMeta)};font-weight:700">Gap ${fmt(c.gapMeta)}</span></div>
+        <div class="ger-meta-info"><span>Aprovado ${eM('aprovado', c.aprovado, true)} · ${eP('atingMeta', c.atingMeta)} da meta</span><span style="color:${corSinal(c.gapMeta)};font-weight:700">Gap ${eM('gapMeta', c.gapMeta)}</span></div>
       </div>
       <div style="flex-shrink:0"><button class="btn btn-ghost btn-sm" onclick="abrirEditMeta()">&#9998; Editar meta</button></div>`;
 
@@ -3839,47 +3863,47 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
         <div class="ger-kpi-label">${lbl}</div><div class="ger-kpi-value" style="${st}">${val}</div>
         <div class="ger-kpi-sub"><span style="color:${subCor};font-weight:700">${sub}</span></div></div>`;
     const cmpItens = [
-      [String(ant), fmt(c.ant, true), ''],
-      [String(ano), fmt(c.aprovado, true), ''],
-      ['% Evolução', pc(c.evol), corSinal(c.evol)],
-      ['% Atingimento', pc(c.atingAnt), ''],
-      ['% Represent. fat. rede', pc(c.repr), '']
+      [String(ant), eM('valor_ano_anterior', c.ant, true), ''],
+      [String(ano), eM('aprovado', c.aprovado, true), ''],
+      ['% Evolução', eP('evol', c.evol), corSinal(c.evol)],
+      ['% Atingimento', eP('atingAnt', c.atingAnt), ''],
+      ['% Represent. fat. rede', eP('repr', c.repr), '']
     ];
     $('res-kpis').innerHTML =
-      kpiCard(['💰', '#E6F4EA', 'var(--success)', 'Aprovado ' + ano, fmt(c.aprovado, true), '', c.evol == null ? '' : `${c.evol >= 0 ? '↑' : '↓'} ${pc(Math.abs(c.evol))} vs ${ant}`, corSinal(c.evol)]) +
+      kpiCard(['💰', '#E6F4EA', 'var(--success)', 'Aprovado ' + ano, eM('aprovado', c.aprovado, true), '', c.evol == null ? '' : `${c.evol >= 0 ? '↑' : '↓'} ${pc(Math.abs(c.evol))} vs ${ant}`, corSinal(c.evol)]) +
       `<div class="ger-kpi res-kpi-wide">
         <div class="ger-kpi-label">Comparativo anual · ${ant} × ${ano}</div>
         <div class="res-cmp">${cmpItens.map(([l, v, cor]) => `<div class="it"><div class="l">${l}</div><div class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</div></div>`).join('')}</div>
       </div>` +
-      kpiCard(['⚠', '#FEF2F2', 'var(--danger)', 'Indústrias inadimplentes', nInad, nInad ? 'color:var(--danger)' : '', `de ${L.length} indústrias`, 'var(--gray)']);
+      kpiCard(['⚠', '#FEF2F2', 'var(--danger)', 'Indústrias inadimplentes', ed('nInad', 'n', nInad, nInad), nInad ? 'color:var(--danger)' : '', `de ${ed('nInd', 'n', nInd, nInd)} indústrias`, 'var(--gray)']);
 
     $('res-plano').innerHTML =
-      kv('Aprovado', fmt(c.aprovado), { tag: TAG_MAN }) +
-      kv('Budget aprovado (em andamento)', fmt(c.budget), { tag: TAG_MAN }) +
-      kv('Sugestão de plano enviado (sem retorno / declinado)', fmt(c.sem), { tag: TAG_MAN }) +
-      kv('Total', fmt(c.totalPlano), { tot: true });
+      kv('Aprovado', eM('aprovado', c.aprovado), { tag: TAG_MAN }) +
+      kv('Budget aprovado (em andamento)', eM('budget_andamento', c.budget), { tag: TAG_MAN }) +
+      kv('Sugestão de plano enviado (sem retorno / declinado)', eM('sem_retorno', c.sem), { tag: TAG_MAN }) +
+      kv('Total', eM('totalPlano', c.totalPlano), { tot: true });
 
     $('res-acordos').innerHTML =
-      kv('Total em acordos lançados', fmt(c.lancado), { tag: TAG_SIS }) +
-      kv('% acordos vs. aprovado', pc(c.pctLanc), { tag: TAG_SIS }) +
-      kv('Total em trâmite ou pendente', fmt(c.tramite), { tag: TAG_SIS, cor: c.tramite > 0 ? 'var(--amber)' : 'var(--success)' }) +
-      kv('% gap', pc(c.pctGap), { tag: TAG_SIS }) +
-      `<div class="res-note">Calculado sobre os acordos lançados em “Lançar Acordo”. Em trâmite = aprovado − lançado.</div>`;
+      kv('Total em acordos lançados', eM('lancado', c.lancado), { tag: TAG_SIS }) +
+      kv('% acordos vs. aprovado', eP('pctLanc', c.pctLanc), { tag: TAG_SIS }) +
+      kv('Total em trâmite ou pendente', eM('tramite', c.tramite), { tag: TAG_SIS, cor: c.tramite > 0 ? 'var(--amber)' : 'var(--success)' }) +
+      kv('% gap', eP('pctGap', c.pctGap), { tag: TAG_SIS }) +
+      `<div class="res-note">Calculado sobre os acordos lançados em “Lançar Acordo”. Em trâmite = aprovado − lançado. Clique num valor para sobrescrever; apague o conteúdo para voltar ao cálculo automático (marcado com •).</div>`;
 
     $('res-comp').innerHTML =
-      kv('Valor ' + ant, fmt(c.ant), { tag: TAG_MAN }) +
-      kv('Valor ' + ano + ' (aprovado)', fmt(c.aprovado)) +
-      kv('% evolução', pc(c.evol), { cor: corSinal(c.evol) }) +
-      kv('% atingimento vs. ' + ant, pc(c.atingAnt)) +
-      kv('Faturamento da rede ' + esc(R.fat_periodo || ''), fmt(c.fat), { tag: TAG_MAN }) +
-      kv('% representatividade no faturamento da rede', pc(c.repr, 2));
+      kv('Valor ' + ant, eM('valor_ano_anterior', c.ant), { tag: TAG_MAN }) +
+      kv('Valor ' + ano + ' (aprovado)', eM('aprovado', c.aprovado)) +
+      kv('% evolução', eP('evol', c.evol), { cor: corSinal(c.evol) }) +
+      kv('% atingimento vs. ' + ant, eP('atingAnt', c.atingAnt)) +
+      kv('Faturamento da rede ' + esc(R.fat_periodo || ''), eM('faturamento', c.fat), { tag: TAG_MAN }) +
+      kv('% representatividade no faturamento da rede', eP('repr', c.repr, 2));
 
     $('res-metacard').innerHTML =
-      kv('Meta ' + ano, fmt(c.meta)) +
-      kv('R$ gap meta', fmt(c.gapMeta), { cor: corSinal(c.gapMeta) }) +
-      kv('% gap meta', pc(c.pctGapMeta), { cor: corSinal(c.pctGapMeta) }) +
-      kv('% atingimento da meta', pc(c.atingMeta)) +
-      `<div class="res-note">Comparado ao valor aprovado, como na planilha. A meta é a mesma da barra de progresso das outras telas.</div>`;
+      kv('Meta ' + ano, ed('meta', 'm', fmt(c.meta), c.meta)) +
+      kv('R$ gap meta', eM('gapMeta', c.gapMeta), { cor: corSinal(c.gapMeta) }) +
+      kv('% gap meta', eP('pctGapMeta', c.pctGapMeta), { cor: corSinal(c.pctGapMeta) }) +
+      kv('% atingimento da meta', eP('atingMeta', c.atingMeta)) +
+      `<div class="res-note">Comparado ao valor aprovado, como na planilha. Alterar a meta aqui muda a meta de todas as telas.</div>`;
 
     tabelaInd();
   }
@@ -3890,18 +3914,77 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     const vis = L.filter(l => (!q || l.k.includes(q)) && (!fStatus || (fStatus === 'sim') === l.inad));
     const nInad = L.filter(l => l.inad).length;
     $('res-ind-resumo').innerHTML = `<strong>${L.length}</strong> indústria${L.length !== 1 ? 's' : ''} · <strong style="color:var(--danger)">${nInad}</strong> inadimplente${nInad !== 1 ? 's' : ''} · <strong style="color:var(--success)">${L.length - nInad}</strong> em dia`;
+    const ik = (l, f) => 'i:' + encodeURIComponent(l.k) + ':' + f;
     $('res-ind-tbody').innerHTML = vis.length ? vis.map(l => `
       <tr>
         <td style="font-weight:700;color:var(--navy)">${esc(l.nome)}</td>
-        <td style="font-size:12px;color:var(--gray)">${l.qtd}</td>
-        <td class="money">${l.qtd ? fmt(l.contratado) : '—'}</td>
-        <td class="money">${l.qtd ? fmt(l.arrecadado) : '—'}</td>
-        <td class="money" style="color:${l.aberto > 0 ? 'var(--danger)' : 'var(--gray)'}">${l.aberto > 0 ? fmt(l.aberto) : '—'}</td>
+        <td style="font-size:12px;color:var(--gray)">${ed(ik(l, 'qtd'), 'n', l.qtd, l.qtd)}</td>
+        <td class="money">${ed(ik(l, 'contratado'), 'm', l.tem ? fmt(l.contratado) : '—', l.contratado)}</td>
+        <td class="money">${ed(ik(l, 'arrecadado'), 'm', l.tem ? fmt(l.arrecadado) : '—', l.arrecadado)}</td>
+        <td class="money" style="color:${l.aberto > 0 ? 'var(--danger)' : 'var(--gray)'}">${ed(ik(l, 'aberto'), 'm', l.aberto > 0 ? fmt(l.aberto) : '—', l.aberto)}</td>
         <td><select class="res-sel ${l.inad ? 'sim' : 'nao'}" data-ind="${esc(l.nome)}" ${falhaLeitura ? 'disabled' : ''}>
           <option value="nao" ${l.inad ? '' : 'selected'}>Não</option><option value="sim" ${l.inad ? 'selected' : ''}>Sim</option></select></td>
-        <td>${l.qtd ? '' : `<button class="icon-btn" title="Remover da lista" data-rm="${esc(l.nome)}">&#10005;</button>`}</td>
+        <td>${l.real ? '' : `<button class="icon-btn" title="Remover da lista" data-rm="${esc(l.nome)}">&#10005;</button>`}</td>
       </tr>`).join('')
       : `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--gray)">Nenhuma indústria encontrada.</td></tr>`;
+  }
+
+  /* ── EDIÇÃO DIRETA (clique no valor) ── */
+  let liberado = false, editando = false;
+  const numTxt = t => { t = String(t).replace('%', '').replace(/R\$/i, '').trim(); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); return Number(t); };
+
+  function iniciarEdicao(el) {
+    if (editando || falhaLeitura) return;
+    editando = true;
+    const t = el.dataset.t, raw = el.dataset.raw, orig = el.innerHTML;
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'res-ed-in';
+    inp.value = raw === '' ? '' : t === 'm' ? fmtMoney(Number(raw)) : t === 'p' ? String(+(Number(raw) * 100).toFixed(4)).replace('.', ',') : raw;
+    inp.placeholder = t === 'm' ? 'R$ 0,00' : t === 'p' ? 'ex: 6,5' : '0';
+    const inicial = inp.value;
+    el.innerHTML = ''; el.appendChild(inp);
+    if (t === 'm') moneyMask(inp);
+    inp.focus(); inp.select();
+    let feito = false;
+    const fim = async salvar => {
+      if (feito) return; feito = true; editando = false;
+      if (salvar && inp.value.trim() !== inicial.trim()) await salvarCampo(el.dataset.k, t, inp.value);
+      else el.innerHTML = orig;
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') fim(true); if (e.key === 'Escape') fim(false); });
+    inp.addEventListener('blur', () => fim(true));
+  }
+
+  async function salvarCampo(key, t, txt) {
+    txt = (txt || '').trim();
+    let val = null;
+    if (txt !== '') {
+      val = t === 'm' ? parseMoney(txt) : numTxt(txt);
+      if (isNaN(val)) { toast('Valor inválido.'); render(); return; }
+      if (t === 'p') val = val / 100;
+      if (t === 'n') val = Math.max(0, Math.round(val));
+    }
+    if (key === 'meta') {
+      if (!val || val <= 0) { toast('Informe uma meta válida.'); render(); return; }
+      try { CFG.meta_anual = val; await saveConfig(); atualizarTudo(); render(); toast('Meta anual atualizada!'); }
+      catch (e) { console.error(e); toast('Erro ao salvar a meta.'); }
+      return;
+    }
+    const ok = await mudar(r => {
+      if (MAN.includes(key)) { r[key] = val == null ? 0 : val; return; }
+      if (key.startsWith('i:')) {
+        const [, kk, f] = key.split(':'), k = decodeURIComponent(kk);
+        r.ind_ov = r.ind_ov || {};
+        const o = (r.ind_ov[k] = r.ind_ov[k] || {});
+        if (val == null) delete o[f]; else o[f] = val;
+        if (!Object.keys(o).length) delete r.ind_ov[k];
+        return;
+      }
+      r.ov = r.ov || {};
+      if (val == null) delete r.ov[key]; else r.ov[key] = val;
+    });
+    render();
+    if (ok) toast(val == null && !MAN.includes(key) ? 'Voltou ao valor automático.' : '✅ Valor atualizado!');
   }
 
   /* ── AÇÕES ── */
@@ -4008,6 +4091,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn btn-primary btn-sm" id="res-edit">&#9998; Editar valores</button>
+          <button class="btn btn-ghost btn-sm" id="res-reset" title="Remove todas as edições feitas sobre valores calculados">&#8634; Restaurar automáticos</button>
           <button class="btn-xls" id="res-exp">📥 Exportar Excel</button>
         </div>
       </div>
@@ -4071,6 +4155,19 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     $('res-ind-novo').addEventListener('keydown', e => { if (e.key === 'Enter') addInd(); });
     $('res-ind-tbody').addEventListener('change', e => { const s = e.target.closest('select[data-ind]'); if (s) definirInad(s.dataset.ind, s.value === 'sim'); });
     $('res-ind-tbody').addEventListener('click', e => { const b = e.target.closest('button[data-rm]'); if (b) removerInd(b.dataset.rm); });
+    $('res-root').addEventListener('click', e => {
+      const el = e.target.closest('.res-ed');
+      if (!el || el.querySelector('input')) return;
+      if (liberado) iniciarEdicao(el);
+      else pedirSenha(() => { liberado = true; if (el.isConnected) iniciarEdicao(el); }, 'Editar valores do resumo');
+    });
+    $('res-reset').onclick = () => pedirSenha(async () => {
+      liberado = true;
+      if (!confirm('Voltar todos os valores calculados ao modo automático?')) return;
+      const ok = await mudar(r => { r.ov = {}; r.ind_ov = {}; });
+      render();
+      if (ok) toast('Valores automáticos restaurados.');
+    }, 'Restaurar valores automáticos');
   }
   montar();
 
@@ -4089,7 +4186,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   }
 
   let pendente = null;
-  window.resAtualizar = () => pendente || (pendente = (async () => { try { await carregar(); render(); } finally { pendente = null; } })());
+  window.resAtualizar = () => pendente || (pendente = (async () => { try { await carregar(); if (!editando) render(); } finally { pendente = null; } })());
 })();
 </script>
 <!-- ════════ FIM · MÓDULO RESUMO DE INVESTIMENTOS ════════ -->
