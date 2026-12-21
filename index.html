@@ -3658,6 +3658,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
      Para remover: apague deste comentário até o FIM correspondente, o botão "Resumo Investimentos" do menu
      e as 3 linhas marcadas com "resumo" em showPage / refreshActivePage. -->
 <style>
+#page-resumo .res-kpi-wide{grid-column:span 2;}
+#page-resumo .res-kpi-wide .ger-kpi-label{margin-bottom:12px;}
+#page-resumo .res-cmp{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
+#page-resumo .res-cmp .it{min-width:0;}
+#page-resumo .res-cmp .it+.it{border-left:1px solid var(--border);padding-left:12px;}
+#page-resumo .res-cmp .l{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gray);margin-bottom:5px;line-height:1.25;min-height:25px;}
+#page-resumo .res-cmp .v{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap;}
+@media(max-width:820px){#page-resumo .res-cmp{grid-template-columns:repeat(3,1fr);row-gap:16px;}#page-resumo .res-cmp .it:nth-child(4){border-left:none;padding-left:0;}}
+@media(max-width:420px){#page-resumo .res-cmp{grid-template-columns:repeat(2,1fr);}#page-resumo .res-cmp .it:nth-child(odd){border-left:none;padding-left:0;}#page-resumo .res-cmp .it:nth-child(4){border-left:1px solid var(--border);padding-left:12px;}}
 #page-resumo .res-kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--ice);font-size:13px;}
 #page-resumo .res-kv:last-of-type{border-bottom:none;}
 #page-resumo .res-kv .k{color:var(--gray);font-weight:600;}
@@ -3825,15 +3834,24 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       </div>
       <div style="flex-shrink:0"><button class="btn btn-ghost btn-sm" onclick="abrirEditMeta()">&#9998; Editar meta</button></div>`;
 
-    $('res-kpis').innerHTML = [
-      ['💰', '#E6F4EA', 'var(--success)', 'Aprovado ' + ano, fmt(c.aprovado, true), '', c.evol == null ? '' : `${c.evol >= 0 ? '↑' : '↓'} ${pc(Math.abs(c.evol))} vs ${ant}`, corSinal(c.evol)],
-      ['📋', '#EDF2F8', 'var(--royal)', 'Em acordos lançados', fmt(c.lancado, true), '', `${pc(c.pctLanc)} do aprovado`, 'var(--royal)'],
-      ['⏳', '#FEF3C7', 'var(--amber)', 'Em trâmite ou pendente', fmt(c.tramite, true), c.tramite > 0 ? 'color:var(--amber)' : 'color:var(--success)', `${pc(c.pctGap)} do aprovado`, 'var(--gray)'],
-      ['⚠', '#FEF2F2', 'var(--danger)', 'Indústrias inadimplentes', nInad, nInad ? 'color:var(--danger)' : '', `de ${L.length} indústrias`, 'var(--gray)']
-    ].map(([ic, bg, fg, lbl, val, st, sub, subCor]) => `
+    const kpiCard = ([ic, bg, fg, lbl, val, st, sub, subCor]) => `
       <div class="ger-kpi"><div class="ger-kpi-icon" style="background:${bg};color:${fg}">${ic}</div>
         <div class="ger-kpi-label">${lbl}</div><div class="ger-kpi-value" style="${st}">${val}</div>
-        <div class="ger-kpi-sub"><span style="color:${subCor};font-weight:700">${sub}</span></div></div>`).join('');
+        <div class="ger-kpi-sub"><span style="color:${subCor};font-weight:700">${sub}</span></div></div>`;
+    const cmpItens = [
+      [String(ant), fmt(c.ant, true), ''],
+      [String(ano), fmt(c.aprovado, true), ''],
+      ['% Evolução', pc(c.evol), corSinal(c.evol)],
+      ['% Atingimento', pc(c.atingAnt), ''],
+      ['% Represent. fat. rede', pc(c.repr), '']
+    ];
+    $('res-kpis').innerHTML =
+      kpiCard(['💰', '#E6F4EA', 'var(--success)', 'Aprovado ' + ano, fmt(c.aprovado, true), '', c.evol == null ? '' : `${c.evol >= 0 ? '↑' : '↓'} ${pc(Math.abs(c.evol))} vs ${ant}`, corSinal(c.evol)]) +
+      `<div class="ger-kpi res-kpi-wide">
+        <div class="ger-kpi-label">Comparativo anual · ${ant} × ${ano}</div>
+        <div class="res-cmp">${cmpItens.map(([l, v, cor]) => `<div class="it"><div class="l">${l}</div><div class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</div></div>`).join('')}</div>
+      </div>` +
+      kpiCard(['⚠', '#FEF2F2', 'var(--danger)', 'Indústrias inadimplentes', nInad, nInad ? 'color:var(--danger)' : '', `de ${L.length} indústrias`, 'var(--gray)']);
 
     $('res-plano').innerHTML =
       kv('Aprovado', fmt(c.aprovado), { tag: TAG_MAN }) +
