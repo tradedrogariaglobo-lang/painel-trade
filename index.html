@@ -3659,7 +3659,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
      e as 3 linhas marcadas com "resumo" em showPage / refreshActivePage. -->
 <style>
 #page-resumo .res-kpi-wide{grid-column:span 2;}
-#page-resumo .res-kpi-wide .ger-kpi-label{margin-bottom:12px;}
+#page-resumo .res-kpi-wide .ger-kpi-label,#page-resumo .res-kpi-full .ger-kpi-label{margin-bottom:12px;}
 #page-resumo .res-cmp{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;}
 #page-resumo .res-cmp .it{min-width:0;}
 #page-resumo .res-cmp .it+.it{border-left:1px solid var(--border);padding-left:12px;}
@@ -3709,6 +3709,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     budget_andamento: 0,
     sem_retorno: 0,
     valor_ano_anterior: 11831698.08,
+    valor_ano_anterior2: 13020170.56,   // 2 anos antes (2024)
+    repr_ant: 0.013,                    // % represent. fat. rede do ano anterior (2025)
     faturamento: 929923809,
     fat_periodo: 'até Agosto',
     industrias: {
@@ -3781,12 +3783,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     const aprovado = num(R.aprovado), budget = num(R.budget_andamento), sem = num(R.sem_retorno);
     const lancado = O('lancado', acordos.reduce((s, a) => s + num(a.valor_total), 0));
     const ant = num(R.valor_ano_anterior), fat = num(R.faturamento), meta = num(META);
+    const ant2 = num(R.valor_ano_anterior2);
     const tramite = O('tramite', Math.max(0, aprovado - lancado));
     return {
       aprovado, budget, sem, totalPlano: O('totalPlano', aprovado + budget + sem),
       lancado, tramite,
       pctLanc: O('pctLanc', aprovado > 0 ? lancado / aprovado : null),
       pctGap: O('pctGap', aprovado > 0 ? tramite / aprovado : null),
+      ant2, evol2: O('evol2', ant2 > 0 ? ant / ant2 - 1 : null), atingAnt2: O('atingAnt2', ant2 > 0 ? ant / ant2 : null),
+      repr2: R.repr_ant == null || R.repr_ant === '' ? null : Number(R.repr_ant),
       ant, evol: O('evol', ant > 0 ? aprovado / ant - 1 : null), atingAnt: O('atingAnt', ant > 0 ? aprovado / ant : null),
       fat, repr: O('repr', fat > 0 ? aprovado / fat : null),
       meta, gapMeta: O('gapMeta', aprovado - meta),
@@ -3819,7 +3824,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   }
 
   /* ── TELA ── */
-  const MAN = ['aprovado', 'budget_andamento', 'sem_retorno', 'valor_ano_anterior', 'faturamento'];
+  const MAN = ['aprovado', 'budget_andamento', 'sem_retorno', 'valor_ano_anterior', 'valor_ano_anterior2', 'repr_ant', 'faturamento'];
   const isOv = k => {
     if (k.startsWith('i:')) { const [, kk, f] = k.split(':'); const o = (R.ind_ov || {})[decodeURIComponent(kk)]; return !!(o && o[f] != null); }
     return !MAN.includes(k) && k !== 'meta' && !!(R.ov && R.ov[k] != null);
@@ -3876,6 +3881,19 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
         <div class="res-cmp">${cmpItens.map(([l, v, cor]) => `<div class="it"><div class="l">${l}</div><div class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</div></div>`).join('')}</div>
       </div>` +
       kpiCard(['⚠', '#FEF2F2', 'var(--danger)', 'Indústrias inadimplentes', ed('nInad', 'n', nInad, nInad), nInad ? 'color:var(--danger)' : '', `de ${ed('nInd', 'n', nInd, nInd)} indústrias`, 'var(--gray)']);
+
+    const ant2 = ano - 2;
+    const cmp2 = [
+      [String(ant2), eM('valor_ano_anterior2', c.ant2, true), ''],
+      [String(ant), eM('valor_ano_anterior', c.ant, true), ''],
+      ['% Evolução', eP('evol2', c.evol2), corSinal(c.evol2)],
+      ['% Atingimento', eP('atingAnt2', c.atingAnt2), ''],
+      ['% Represent. fat. rede', eP('repr_ant', c.repr2), '']
+    ];
+    $('res-hist').innerHTML = `<div class="ger-kpi res-kpi-full">
+        <div class="ger-kpi-label">Comparativo anual · ${ant2} × ${ant}</div>
+        <div class="res-cmp">${cmp2.map(([l, v, cor]) => `<div class="it"><div class="l">${l}</div><div class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</div></div>`).join('')}</div>
+      </div>`;
 
     $('res-plano').innerHTML =
       kv('Aprovado', eM('aprovado', c.aprovado), { tag: TAG_MAN }) +
@@ -4053,12 +4071,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       ['TOTAL EM TRÂMITE OU PENDENTE', c.tramite],
       ['% GAP', v(c.pctGap)],
       [],
-      ['FATURAMENTO ' + String(R.fat_periodo || '').toUpperCase(), c.fat]
+      ['FATURAMENTO ' + String(R.fat_periodo || '').toUpperCase(), c.fat],
+      [],
+      ['ANO', ano - 2, ant, '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
+      ['VALOR/%', c.ant2, c.ant, v(c.evol2), v(c.atingAnt2), v(c.repr2)]
     ];
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     const z = (r, col, f) => { const cell = ws[XLSX.utils.encode_cell({ r, c: col })]; if (cell && cell.t === 'n') cell.z = f; };
-    [[2, 1], [3, 1], [4, 1], [5, 1], [8, 1], [8, 2], [11, 0], [11, 1], [14, 1], [16, 1], [19, 1]].forEach(([r, col]) => z(r, col, M));
-    [[8, 3], [8, 4], [8, 5], [11, 2], [11, 3], [15, 1], [17, 1]].forEach(([r, col]) => z(r, col, P));
+    [[2, 1], [3, 1], [4, 1], [5, 1], [8, 1], [8, 2], [11, 0], [11, 1], [14, 1], [16, 1], [19, 1], [22, 1], [22, 2]].forEach(([r, col]) => z(r, col, M));
+    [[8, 3], [8, 4], [8, 5], [11, 2], [11, 3], [15, 1], [17, 1], [22, 3], [22, 4], [22, 5]].forEach(([r, col]) => z(r, col, P));
     ws['!cols'] = [46, 20, 20, 20, 20, 24].map(w => ({ wch: w }));
 
     const nInad = L.filter(l => l.inad).length;
@@ -4098,6 +4119,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       <div id="res-aviso"></div>
       <div class="ger-meta-bar" id="res-meta"></div>
       <div class="ger-kpi-row" id="res-kpis"></div>
+      <div class="ger-kpi-row" id="res-hist" style="grid-template-columns:1fr"></div>
 
       <div class="ger-grid-2">
         <div class="card"><div class="card-head"><div class="card-title">Status do plano</div></div><div class="card-body" id="res-plano"></div></div>
