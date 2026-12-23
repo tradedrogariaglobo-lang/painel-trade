@@ -3854,25 +3854,27 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     };
   }
 
-  // lista de indústrias = as marcadas aqui + todas que já têm acordo lançado
+  // lista de indústrias = as marcadas aqui + todas que já têm acordo lançado.
+  // Valores e inadimplência são do ano selecionado (competência das parcelas).
   function linhas() {
+    const Ys = selAno(), suf = '/' + String(Ys).slice(2), B = Sread(), ehBase = Ys === base();
     const mapa = {};
     Object.keys(R.industrias || {}).forEach(n => { mapa[chave(n)] = n; });
     acordos.forEach(a => { const k = chave(a.industria); if (k && !mapa[k]) mapa[k] = k; });
     return Object.keys(mapa).map(k => {
       const ac = acordos.filter(a => chave(a.industria) === k);
       const ids = new Set(ac.map(a => a.id));
-      const ps = parcelas.filter(p => ids.has(p.acordo_id));
-      const io = (R.ind_ov || {})[k] || {};
+      const ps = parcelas.filter(p => ids.has(p.acordo_id) && String(p.competencia || '').endsWith(suf));
+      const io = (B.ind_ov || {})[k] || {};
       const P = (f, v) => io[f] != null ? Number(io[f]) : v;
       return {
         nome: mapa[k], k, real: ac.length,
-        qtd: P('qtd', ac.length),
-        contratado: P('contratado', ac.reduce((s, a) => s + num(a.valor_total), 0)),
+        qtd: P('qtd', new Set(ps.map(p => p.acordo_id)).size),
+        contratado: P('contratado', ps.reduce((s, p) => s + num(p.valor_previsto), 0)),
         arrecadado: P('arrecadado', ps.reduce((s, p) => s + num(p.valor_recebido), 0)),
         aberto: P('aberto', ps.filter(p => p.status === 'atrasado').reduce((s, p) => s + Math.max(0, num(p.valor_previsto) - num(p.valor_recebido)), 0)),
-        tem: ac.length > 0 || Object.keys(io).length > 0,
-        inad: !!(R.industrias || {})[mapa[k]] || !!(R.industrias || {})[k]
+        tem: ps.length > 0 || Object.keys(io).length > 0,
+        inad: ehBase ? (!!(R.industrias || {})[mapa[k]] || !!(R.industrias || {})[k]) : !!(B.inad || {})[k]
       };
     }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   }
@@ -3882,7 +3884,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   const isOv = k => {
     if (k.startsWith('ia:')) return false;
     if (k.startsWith('y:')) return !!(R.anos && R.anos[k.slice(2)] != null);
-    if (k.startsWith('i:')) { const [, kk, f] = k.split(':'); const o = (R.ind_ov || {})[decodeURIComponent(kk)]; return !!(o && o[f] != null); }
+    if (k.startsWith('i:')) { const [, kk, f] = k.split(':'); const o = (Sread().ind_ov || {})[decodeURIComponent(kk)]; return !!(o && o[f] != null); }
     if (k.startsWith('va:') || k.startsWith('repr:')) return false;
     const o = Sread().ov;
     return !MAN.includes(k) && k !== 'meta' && !!(o && o[k] != null);
@@ -4099,10 +4101,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       }
       if (key.startsWith('i:')) {
         const [, kk, f] = key.split(':'), k = decodeURIComponent(kk);
-        r.ind_ov = r.ind_ov || {};
-        const o = (r.ind_ov[k] = r.ind_ov[k] || {});
+        const T2 = tg(r, Ysel);
+        T2.ind_ov = T2.ind_ov || {};
+        const o = (T2.ind_ov[k] = T2.ind_ov[k] || {});
         if (val == null) delete o[f]; else o[f] = val;
-        if (!Object.keys(o).length) delete r.ind_ov[k];
+        if (!Object.keys(o).length) delete T2.ind_ov[k];
         return;
       }
       const T = tg(r, Ysel);
@@ -4115,9 +4118,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 
   /* ── AÇÕES ── */
   async function definirInad(nome, sim) {
-    const ok = await mudar(r => { r.industrias = r.industrias || {}; r.industrias[chave(nome)] = sim; });
+    const y = selAno();
+    const ok = await mudar(r => {
+      if (y === (num(r.ano) || 2026)) { r.industrias = r.industrias || {}; r.industrias[chave(nome)] = sim; }
+      else { const T = tg(r, y); T.inad = T.inad || {}; T.inad[chave(nome)] = sim; }
+    });
     render();
-    if (ok) toast(`${nome}: ${sim ? 'marcada como inadimplente' : 'marcada em dia'}.`);
+    if (ok) toast(`${nome} (${y}): ${sim ? 'marcada como inadimplente' : 'marcada em dia'}.`);
   }
   async function addInd() {
     const inp = $('res-ind-novo'), nome = chave(inp.value);
@@ -4128,7 +4135,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   }
   async function removerInd(nome) {
     if (!confirm(`Remover "${nome}" da lista?`)) return;
-    const ok = await mudar(r => { Object.keys(r.industrias || {}).forEach(n => { if (chave(n) === chave(nome)) delete r.industrias[n]; }); });
+    const ok = await mudar(r => { Object.keys(r.industrias || {}).forEach(n => { if (chave(n) === chave(nome)) delete r.industrias[n]; }); Object.keys(r.pa || {}).forEach(y => { if (r.pa[y].inad) delete r.pa[y].inad[chave(nome)]; }); });
     render();
     if (ok) toast('Indústria removida.');
   }
@@ -4315,7 +4322,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     $('res-reset').onclick = () => pedirSenha(async () => {
       liberado = true;
       if (!confirm('Voltar todos os valores calculados ao modo automático?')) return;
-      const ok = await mudar(r => { r.ov = {}; r.ind_ov = {}; Object.keys(r.pa || {}).forEach(y => { delete r.pa[y].ov; }); });
+      const ok = await mudar(r => { r.ov = {}; r.ind_ov = {}; Object.keys(r.pa || {}).forEach(y => { delete r.pa[y].ov; delete r.pa[y].ind_ov; }); });
       render();
       if (ok) toast('Valores automáticos restaurados.');
     }, 'Restaurar valores automáticos');
@@ -4331,6 +4338,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
         const a = chave(antigo), b = chave(novo);
         await mudar(r => {
           Object.keys(r.industrias || {}).forEach(n => { if (chave(n) === a) { const val = r.industrias[n]; delete r.industrias[n]; r.industrias[b] = val; } });
+          Object.keys(r.pa || {}).forEach(y => { const m = r.pa[y].inad; if (m && a in m) { m[b] = m[a]; delete m[a]; } });
         });
       }
     };
