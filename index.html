@@ -3710,6 +3710,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     sem_retorno: 0,
     valor_ano_anterior: 11831698.08,
     valor_ano_anterior2: 13020170.56,   // 2 anos antes (2024)
+    valor_ano_seguinte: 0,              // ano seguinte (2027), preenchido manualmente
+    repr_prox: 0,                       // % represent. fat. rede do ano seguinte
     repr_ant: 0.013,                    // % represent. fat. rede do ano anterior (2025)
     faturamento: 929923809,
     fat_periodo: 'até Agosto',
@@ -3783,7 +3785,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     const aprovado = num(R.aprovado), budget = num(R.budget_andamento), sem = num(R.sem_retorno);
     const lancado = O('lancado', acordos.reduce((s, a) => s + num(a.valor_total), 0));
     const ant = num(R.valor_ano_anterior), fat = num(R.faturamento), meta = num(META);
-    const ant2 = num(R.valor_ano_anterior2);
+    const ant2 = num(R.valor_ano_anterior2), prox = num(R.valor_ano_seguinte);
     const tramite = O('tramite', Math.max(0, aprovado - lancado));
     return {
       aprovado, budget, sem, totalPlano: O('totalPlano', aprovado + budget + sem),
@@ -3791,6 +3793,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       pctLanc: O('pctLanc', aprovado > 0 ? lancado / aprovado : null),
       pctGap: O('pctGap', aprovado > 0 ? tramite / aprovado : null),
       ant2, evol2: O('evol2', ant2 > 0 ? ant / ant2 - 1 : null), atingAnt2: O('atingAnt2', ant2 > 0 ? ant / ant2 : null),
+      prox, evol3: O('evol3', prox > 0 && aprovado > 0 ? prox / aprovado - 1 : null), atingProx: O('atingProx', prox > 0 && aprovado > 0 ? prox / aprovado : null),
+      repr3: R.repr_prox == null || R.repr_prox === '' ? null : Number(R.repr_prox),
       repr2: R.repr_ant == null || R.repr_ant === '' ? null : Number(R.repr_ant),
       ant, evol: O('evol', ant > 0 ? aprovado / ant - 1 : null), atingAnt: O('atingAnt', ant > 0 ? aprovado / ant : null),
       fat, repr: O('repr', fat > 0 ? aprovado / fat : null),
@@ -3824,14 +3828,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   }
 
   /* ── TELA ── */
-  const MAN = ['aprovado', 'budget_andamento', 'sem_retorno', 'valor_ano_anterior', 'valor_ano_anterior2', 'repr_ant', 'faturamento'];
+  const MAN = ['aprovado', 'budget_andamento', 'sem_retorno', 'valor_ano_anterior', 'valor_ano_anterior2', 'repr_ant', 'valor_ano_seguinte', 'repr_prox', 'faturamento'];
   const isOv = k => {
+    if (k.startsWith('y:')) return !!(R.anos && R.anos[k.slice(2)] != null);
     if (k.startsWith('i:')) { const [, kk, f] = k.split(':'); const o = (R.ind_ov || {})[decodeURIComponent(kk)]; return !!(o && o[f] != null); }
     return !MAN.includes(k) && k !== 'meta' && !!(R.ov && R.ov[k] != null);
   };
   // valor clicável: texto exibido + valor bruto usado na edição
   const ed = (k, t, txt, raw) =>
     `<span class="res-ed${isOv(k) ? ' ovr' : ''}" data-k="${esc(k)}" data-t="${t}" data-raw="${raw == null || isNaN(raw) ? '' : raw}" title="Clique para editar${isOv(k) ? ' · valor editado (apague o conteúdo para voltar ao automático)' : ''}">${txt}</span>`;
+  const Y = (k, d) => (R.anos && R.anos[k] != null && R.anos[k] !== '') ? Number(R.anos[k]) : d;
   const ovn = (k, v) => (R.ov && R.ov[k] != null) ? Number(R.ov[k]) : v;
 
   const kv = (k, v, { tag = '', tot = false, cor = '' } = {}) =>
@@ -3867,33 +3873,42 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       <div class="ger-kpi"><div class="ger-kpi-icon" style="background:${bg};color:${fg}">${ic}</div>
         <div class="ger-kpi-label">${lbl}</div><div class="ger-kpi-value" style="${st}">${val}</div>
         <div class="ger-kpi-sub"><span style="color:${subCor};font-weight:700">${sub}</span></div></div>`;
+    const yr = (k, d) => { const v = Y(k, d); return ed('y:' + k, 'y', String(v), v); };
     const cmpItens = [
-      [String(ant), eM('valor_ano_anterior', c.ant, true), ''],
-      [String(ano), eM('aprovado', c.aprovado, true), ''],
+      [yr('c2a', ant), eM('valor_ano_anterior', c.ant, true), ''],
+      [yr('c2b', ano), eM('aprovado', c.aprovado, true), ''],
       ['% Evolução', eP('evol', c.evol), corSinal(c.evol)],
       ['% Atingimento', eP('atingAnt', c.atingAnt), ''],
       ['% Represent. fat. rede', eP('repr', c.repr), '']
     ];
     $('res-kpis').innerHTML =
       kpiCard(['💰', '#E6F4EA', 'var(--success)', 'Aprovado ' + ano, eM('aprovado', c.aprovado, true), '', c.evol == null ? '' : `${c.evol >= 0 ? '↑' : '↓'} ${pc(Math.abs(c.evol))} vs ${ant}`, corSinal(c.evol)]) +
-      `<div class="ger-kpi res-kpi-wide">
-        <div class="ger-kpi-label">Comparativo anual · ${ant} × ${ano}</div>
-        <div class="res-cmp">${cmpItens.map(([l, v, cor]) => `<div class="it"><div class="l">${l}</div><div class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</div></div>`).join('')}</div>
-      </div>` +
       kpiCard(['⚠', '#FEF2F2', 'var(--danger)', 'Indústrias inadimplentes', ed('nInad', 'n', nInad, nInad), nInad ? 'color:var(--danger)' : '', `de ${ed('nInd', 'n', nInd, nInd)} indústrias`, 'var(--gray)']);
 
     const ant2 = ano - 2;
     const cmp2 = [
-      [String(ant2), eM('valor_ano_anterior2', c.ant2, true), ''],
-      [String(ant), eM('valor_ano_anterior', c.ant, true), ''],
+      [yr('c1a', ant2), eM('valor_ano_anterior2', c.ant2, true), ''],
+      [yr('c1b', ant), eM('valor_ano_anterior', c.ant, true), ''],
       ['% Evolução', eP('evol2', c.evol2), corSinal(c.evol2)],
       ['% Atingimento', eP('atingAnt2', c.atingAnt2), ''],
       ['% Represent. fat. rede', eP('repr_ant', c.repr2), '']
     ];
-    $('res-hist').innerHTML = `<div class="ger-kpi res-kpi-full">
-        <div class="ger-kpi-label">Comparativo anual · ${ant2} × ${ant}</div>
-        <div class="res-cmp">${cmp2.map(([l, v, cor]) => `<div class="it"><div class="l">${l}</div><div class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</div></div>`).join('')}</div>
+    const prx = ano + 1;
+    const cmp3 = [
+      [yr('c3a', ano), eM('aprovado', c.aprovado, true), ''],
+      [yr('c3b', prx), eM('valor_ano_seguinte', c.prox, true), ''],
+      ['% Evolução', eP('evol3', c.evol3), corSinal(c.evol3)],
+      ['% Atingimento', eP('atingProx', c.atingProx), ''],
+      ['% Represent. fat. rede', eP('repr_prox', c.repr3), '']
+    ];
+    const cardCmp = (titulo, itens) => `<div class="ger-kpi res-kpi-full">
+        <div class="ger-kpi-label">${titulo}</div>
+        <div class="res-cmp">${itens.map(([l, v, cor]) => `<div class="it"><div class="l">${l}</div><div class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</div></div>`).join('')}</div>
       </div>`;
+    $('res-hist').innerHTML =
+      cardCmp(`Comparativo anual · ${Y('c3a', ano)} × ${Y('c3b', prx)}`, cmp3) +
+      cardCmp(`Comparativo anual · ${Y('c2a', ant)} × ${Y('c2b', ano)}`, cmpItens) +
+      cardCmp(`Comparativo anual · ${Y('c1a', ant2)} × ${Y('c1b', ant)}`, cmp2);
 
     $('res-plano').innerHTML =
       kv('Aprovado', eM('aprovado', c.aprovado), { tag: TAG_MAN }) +
@@ -3958,7 +3973,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     const inp = document.createElement('input');
     inp.type = 'text'; inp.className = 'res-ed-in';
     inp.value = raw === '' ? '' : t === 'm' ? fmtMoney(Number(raw)) : t === 'p' ? String(+(Number(raw) * 100).toFixed(4)).replace('.', ',') : raw;
-    inp.placeholder = t === 'm' ? 'R$ 0,00' : t === 'p' ? 'ex: 6,5' : '0';
+    inp.placeholder = t === 'm' ? 'R$ 0,00' : t === 'p' ? 'ex: 6,5' : t === 'y' ? 'ano' : '0';
     const inicial = inp.value;
     el.innerHTML = ''; el.appendChild(inp);
     if (t === 'm') moneyMask(inp);
@@ -3981,6 +3996,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       if (isNaN(val)) { toast('Valor inválido.'); render(); return; }
       if (t === 'p') val = val / 100;
       if (t === 'n') val = Math.max(0, Math.round(val));
+      if (t === 'y') { val = Math.round(val); if (val < 2000 || val > 2100) { toast('Informe um ano válido (2000 a 2100).'); render(); return; } }
     }
     if (key === 'meta') {
       if (!val || val <= 0) { toast('Informe uma meta válida.'); render(); return; }
@@ -3990,6 +4006,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     }
     const ok = await mudar(r => {
       if (MAN.includes(key)) { r[key] = val == null ? 0 : val; return; }
+      if (key.startsWith('y:')) {
+        r.anos = r.anos || {};
+        if (val == null) delete r.anos[key.slice(2)]; else r.anos[key.slice(2)] = val;
+        return;
+      }
       if (key.startsWith('i:')) {
         const [, kk, f] = key.split(':'), k = decodeURIComponent(kk);
         r.ind_ov = r.ind_ov || {};
@@ -4028,8 +4049,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   function abrirModal() {
     $('res-f-ano').value = R.ano;
     $('res-f-per').value = R.fat_periodo || '';
-    [['aprovado', 'aprovado'], ['budget', 'budget_andamento'], ['sem', 'sem_retorno'], ['ant', 'valor_ano_anterior'], ['fat', 'faturamento']]
+    [['aprovado', 'aprovado'], ['budget', 'budget_andamento'], ['sem', 'sem_retorno'], ['ant', 'valor_ano_anterior'], ['prox', 'valor_ano_seguinte'], ['fat', 'faturamento']]
       .forEach(([id, k]) => { $('res-f-' + id).value = fmtMoney(num(R[k])); });
+    $('res-f-prox-lbl').textContent = 'Valor de ' + ((num(R.ano) || 2026) + 1) + ' (R$)';
     $('res-f-ant-lbl').textContent = 'Valor de ' + ((num(R.ano) || 2026) - 1) + ' (R$)';
     $('res-modal').classList.add('open');
   }
@@ -4040,7 +4062,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     const v = {
       ano, fat_periodo: $('res-f-per').value.trim(),
       aprovado: moneyVal('res-f-aprovado'), budget_andamento: moneyVal('res-f-budget'), sem_retorno: moneyVal('res-f-sem'),
-      valor_ano_anterior: moneyVal('res-f-ant'), faturamento: moneyVal('res-f-fat')
+      valor_ano_anterior: moneyVal('res-f-ant'), valor_ano_seguinte: moneyVal('res-f-prox'), faturamento: moneyVal('res-f-fat')
     };
     const ok = await mudar(r => Object.assign(r, v));
     if (ok) { fechar(); render(); toast('✅ Resumo atualizado!'); }
@@ -4059,7 +4081,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       ['SUGESTÃO PLANO ENVIADO (SEM RETORNO/DECLINADO)', c.sem],
       ['TOTAL', c.totalPlano],
       [],
-      ['ANO', ant, ano, '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
+      ['ANO', Y('c2a', ant), Y('c2b', ano), '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
       ['VALOR/%', c.ant, c.aprovado, v(c.evol), v(c.atingAnt), v(c.repr)],
       [],
       ['META ' + ano, 'R$ GAP META', '% GAP META', '% ATINGIMENTO META'],
@@ -4073,13 +4095,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       [],
       ['FATURAMENTO ' + String(R.fat_periodo || '').toUpperCase(), c.fat],
       [],
-      ['ANO', ano - 2, ant, '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
-      ['VALOR/%', c.ant2, c.ant, v(c.evol2), v(c.atingAnt2), v(c.repr2)]
+      ['ANO', Y('c1a', ano - 2), Y('c1b', ant), '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
+      ['VALOR/%', c.ant2, c.ant, v(c.evol2), v(c.atingAnt2), v(c.repr2)],
+      [],
+      ['ANO', Y('c3a', ano), Y('c3b', ano + 1), '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
+      ['VALOR/%', c.aprovado, c.prox, v(c.evol3), v(c.atingProx), v(c.repr3)]
     ];
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     const z = (r, col, f) => { const cell = ws[XLSX.utils.encode_cell({ r, c: col })]; if (cell && cell.t === 'n') cell.z = f; };
-    [[2, 1], [3, 1], [4, 1], [5, 1], [8, 1], [8, 2], [11, 0], [11, 1], [14, 1], [16, 1], [19, 1], [22, 1], [22, 2]].forEach(([r, col]) => z(r, col, M));
-    [[8, 3], [8, 4], [8, 5], [11, 2], [11, 3], [15, 1], [17, 1], [22, 3], [22, 4], [22, 5]].forEach(([r, col]) => z(r, col, P));
+    [[2, 1], [3, 1], [4, 1], [5, 1], [8, 1], [8, 2], [11, 0], [11, 1], [14, 1], [16, 1], [19, 1], [22, 1], [22, 2], [25, 1], [25, 2]].forEach(([r, col]) => z(r, col, M));
+    [[8, 3], [8, 4], [8, 5], [11, 2], [11, 3], [15, 1], [17, 1], [22, 3], [22, 4], [22, 5], [25, 3], [25, 4], [25, 5]].forEach(([r, col]) => z(r, col, P));
     ws['!cols'] = [46, 20, 20, 20, 20, 24].map(w => ({ wch: w }));
 
     const nInad = L.filter(l => l.inad).length;
@@ -4118,7 +4143,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       </div>
       <div id="res-aviso"></div>
       <div class="ger-meta-bar" id="res-meta"></div>
-      <div class="ger-kpi-row" id="res-kpis"></div>
+      <div class="ger-kpi-row" id="res-kpis" style="grid-template-columns:repeat(2,1fr)"></div>
       <div class="ger-kpi-row" id="res-hist" style="grid-template-columns:1fr"></div>
 
       <div class="ger-grid-2">
@@ -4159,13 +4184,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
         <div class="fg"><label id="res-f-ant-lbl">Valor do ano anterior (R$)</label><input type="text" id="res-f-ant"></div>
         <div class="fg"><label>Budget aprovado, em andamento (R$)</label><input type="text" id="res-f-budget"></div>
         <div class="fg"><label>Sugestão enviada, sem retorno / declinado (R$)</label><input type="text" id="res-f-sem"></div>
-        <div class="fg full"><label>Faturamento da rede (R$)</label><input type="text" id="res-f-fat"></div>
+        <div class="fg"><label id="res-f-prox-lbl">Valor do ano seguinte (R$)</label><input type="text" id="res-f-prox"></div>
+        <div class="fg"><label>Faturamento da rede (R$)</label><input type="text" id="res-f-fat"></div>
       </div>
       <div style="font-size:11px;color:var(--gray);line-height:1.45;margin-top:4px">Acordos lançados, trâmite, gaps e percentuais são calculados sozinhos. A meta é editada pelo botão “Editar meta”.</div>
       <div class="modal-footer"><button class="btn btn-ghost" id="res-m-cancelar">Cancelar</button><button class="btn btn-primary" id="res-m-salvar">Salvar</button></div>
     </div></div>`);
 
-    ['aprovado', 'ant', 'budget', 'sem', 'fat'].forEach(id => moneyMask($('res-f-' + id)));
+    ['aprovado', 'ant', 'budget', 'sem', 'prox', 'fat'].forEach(id => moneyMask($('res-f-' + id)));
     $('res-edit').onclick = () => pedirSenha(abrirModal, 'Editar valores do resumo');
     $('res-exp').onclick = exportar;
     $('res-m-salvar').onclick = salvarValores;
