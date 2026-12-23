@@ -3667,6 +3667,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 #page-resumo .res-cmp .v{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap;}
 @media(max-width:820px){#page-resumo .res-cmp{grid-template-columns:repeat(3,1fr);row-gap:16px;}#page-resumo .res-cmp .it:nth-child(4){border-left:none;padding-left:0;}}
 @media(max-width:420px){#page-resumo .res-cmp{grid-template-columns:repeat(2,1fr);}#page-resumo .res-cmp .it:nth-child(odd){border-left:none;padding-left:0;}#page-resumo .res-cmp .it:nth-child(4){border-left:1px solid var(--border);padding-left:12px;}}
+#page-resumo .res-cmp .n{font-size:12px;font-weight:700;color:var(--royal);margin-top:6px;padding-bottom:3px;line-height:1.5;white-space:nowrap;}
 #page-resumo .res-kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--ice);font-size:13px;}
 #page-resumo .res-kv:last-of-type{border-bottom:none;}
 #page-resumo .res-kv .k{color:var(--gray);font-weight:600;}
@@ -3712,6 +3713,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     valor_ano_anterior2: 13020170.56,   // 2 anos antes (2024)
     valor_ano_seguinte: 0,              // ano seguinte (2027), preenchido manualmente
     repr_prox: 0,                       // % represent. fat. rede do ano seguinte
+    ind_ano: { '2027': 3, '2026': 65, '2025': 46 },   // nº de indústrias por ano
     repr_ant: 0.013,                    // % represent. fat. rede do ano anterior (2025)
     faturamento: 929923809,
     fat_periodo: 'até Agosto',
@@ -3830,6 +3832,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   /* ── TELA ── */
   const MAN = ['aprovado', 'budget_andamento', 'sem_retorno', 'valor_ano_anterior', 'valor_ano_anterior2', 'repr_ant', 'valor_ano_seguinte', 'repr_prox', 'faturamento'];
   const isOv = k => {
+    if (k.startsWith('ia:')) return false;
     if (k.startsWith('y:')) return !!(R.anos && R.anos[k.slice(2)] != null);
     if (k.startsWith('i:')) { const [, kk, f] = k.split(':'); const o = (R.ind_ov || {})[decodeURIComponent(kk)]; return !!(o && o[f] != null); }
     return !MAN.includes(k) && k !== 'meta' && !!(R.ov && R.ov[k] != null);
@@ -3873,10 +3876,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       <div class="ger-kpi"><div class="ger-kpi-icon" style="background:${bg};color:${fg}">${ic}</div>
         <div class="ger-kpi-label">${lbl}</div><div class="ger-kpi-value" style="${st}">${val}</div>
         <div class="ger-kpi-sub"><span style="color:${subCor};font-weight:700">${sub}</span></div></div>`;
+    const indQ = ano_ => { const n = R.ind_ano && R.ind_ano[ano_] != null && R.ind_ano[ano_] !== '' ? Number(R.ind_ano[ano_]) : null;
+      return ed('ia:' + ano_, 'n', n == null ? 'informar indústrias' : n + (n === 1 ? ' indústria' : ' indústrias'), n == null ? '' : n); };
     const yr = (k, d) => { const v = Y(k, d); return ed('y:' + k, 'y', String(v), v); };
     const cmpItens = [
-      [yr('c2a', ant), eM('valor_ano_anterior', c.ant, true), ''],
-      [yr('c2b', ano), eM('aprovado', c.aprovado, true), ''],
+      [yr('c2a', ant), eM('valor_ano_anterior', c.ant, true), '', indQ(Y('c2a', ant))],
+      [yr('c2b', ano), eM('aprovado', c.aprovado, true), '', indQ(Y('c2b', ano))],
       ['% Evolução', eP('evol', c.evol), corSinal(c.evol)],
       ['% Atingimento', eP('atingAnt', c.atingAnt), ''],
       ['% Represent. fat. rede', eP('repr', c.repr), '']
@@ -3887,23 +3892,23 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 
     const ant2 = ano - 2;
     const cmp2 = [
-      [yr('c1a', ant2), eM('valor_ano_anterior2', c.ant2, true), ''],
-      [yr('c1b', ant), eM('valor_ano_anterior', c.ant, true), ''],
+      [yr('c1a', ant2), eM('valor_ano_anterior2', c.ant2, true), '', indQ(Y('c1a', ant2))],
+      [yr('c1b', ant), eM('valor_ano_anterior', c.ant, true), '', indQ(Y('c1b', ant))],
       ['% Evolução', eP('evol2', c.evol2), corSinal(c.evol2)],
       ['% Atingimento', eP('atingAnt2', c.atingAnt2), ''],
       ['% Represent. fat. rede', eP('repr_ant', c.repr2), '']
     ];
     const prx = ano + 1;
     const cmp3 = [
-      [yr('c3a', ano), eM('aprovado', c.aprovado, true), ''],
-      [yr('c3b', prx), eM('valor_ano_seguinte', c.prox, true), ''],
+      [yr('c3a', ano), eM('aprovado', c.aprovado, true), '', indQ(Y('c3a', ano))],
+      [yr('c3b', prx), eM('valor_ano_seguinte', c.prox, true), '', indQ(Y('c3b', prx))],
       ['% Evolução', eP('evol3', c.evol3), corSinal(c.evol3)],
       ['% Atingimento', eP('atingProx', c.atingProx), ''],
       ['% Represent. fat. rede', eP('repr_prox', c.repr3), '']
     ];
     const cardCmp = (titulo, itens) => `<div class="ger-kpi res-kpi-full">
         <div class="ger-kpi-label">${titulo}</div>
-        <div class="res-cmp">${itens.map(([l, v, cor]) => `<div class="it"><div class="l">${l}</div><div class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</div></div>`).join('')}</div>
+        <div class="res-cmp">${itens.map(([l, v, cor, sub]) => `<div class="it"><div class="l">${l}</div><div class="v"${cor ? ` style="color:${cor}"` : ''}>${v}</div>${sub ? `<div class="n">${sub}</div>` : ''}</div>`).join('')}</div>
       </div>`;
     $('res-hist').innerHTML =
       cardCmp(`Comparativo anual · ${Y('c3a', ano)} × ${Y('c3b', prx)}`, cmp3) +
@@ -4006,6 +4011,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     }
     const ok = await mudar(r => {
       if (MAN.includes(key)) { r[key] = val == null ? 0 : val; return; }
+      if (key.startsWith('ia:')) {
+        r.ind_ano = r.ind_ano || {};
+        const ya = key.slice(3);
+        if (val == null) delete r.ind_ano[ya]; else r.ind_ano[ya] = val;
+        return;
+      }
       if (key.startsWith('y:')) {
         r.anos = r.anos || {};
         if (val == null) delete r.anos[key.slice(2)]; else r.anos[key.slice(2)] = val;
@@ -4099,7 +4110,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       ['VALOR/%', c.ant2, c.ant, v(c.evol2), v(c.atingAnt2), v(c.repr2)],
       [],
       ['ANO', Y('c3a', ano), Y('c3b', ano + 1), '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
-      ['VALOR/%', c.aprovado, c.prox, v(c.evol3), v(c.atingProx), v(c.repr3)]
+      ['VALOR/%', c.aprovado, c.prox, v(c.evol3), v(c.atingProx), v(c.repr3)],
+      [],
+      ['ANO', 'Nº DE INDÚSTRIAS'],
+      ...Object.keys(R.ind_ano || {}).sort().map(a => [Number(a), Number(R.ind_ano[a])])
     ];
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     const z = (r, col, f) => { const cell = ws[XLSX.utils.encode_cell({ r, c: col })]; if (cell && cell.t === 'n') cell.z = f; };
