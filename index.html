@@ -3981,7 +3981,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       kv('% atingimento da meta', eP('atingMeta', c.atingMeta)) +
       `<div class="res-note">Comparado ao valor aprovado, como na planilha. ${ano === base() ? 'Alterar a meta de ' + ano + ' aqui muda a meta das demais telas.' : 'A meta de ' + ano + ' vale só para este Resumo; as demais telas seguem com a meta de ' + base() + '.'}</div>`;
 
-    tabelaInd();
   }
 
   function renderAnos() {
@@ -3992,27 +3991,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     for (let y = b; y <= max; y++) h += `<button class="kb-chip${y === sel ? ' active' : ''}" data-ano="${y}">${y}</button>`;
     h += `<button class="kb-chip" data-ano="${max + 1}" title="Abrir o próximo ano">+ ${max + 1}</button>`;
     el.innerHTML = h;
-  }
-
-  function tabelaInd() {
-    const L = linhas();
-    const q = fBusca.trim().toUpperCase();
-    const vis = L.filter(l => (!q || l.k.includes(q)) && (!fStatus || (fStatus === 'sim') === l.inad));
-    const nInad = L.filter(l => l.inad).length;
-    $('res-ind-resumo').innerHTML = `<strong>${L.length}</strong> indústria${L.length !== 1 ? 's' : ''} · <strong style="color:var(--danger)">${nInad}</strong> inadimplente${nInad !== 1 ? 's' : ''} · <strong style="color:var(--success)">${L.length - nInad}</strong> em dia`;
-    const ik = (l, f) => 'i:' + encodeURIComponent(l.k) + ':' + f;
-    $('res-ind-tbody').innerHTML = vis.length ? vis.map(l => `
-      <tr>
-        <td style="font-weight:700;color:var(--navy)">${esc(l.nome)}</td>
-        <td style="font-size:12px;color:var(--gray)">${ed(ik(l, 'qtd'), 'n', l.qtd, l.qtd)}</td>
-        <td class="money">${ed(ik(l, 'contratado'), 'm', l.tem ? fmt(l.contratado) : '—', l.contratado)}</td>
-        <td class="money">${ed(ik(l, 'arrecadado'), 'm', l.tem ? fmt(l.arrecadado) : '—', l.arrecadado)}</td>
-        <td class="money" style="color:${l.aberto > 0 ? 'var(--danger)' : 'var(--gray)'}">${ed(ik(l, 'aberto'), 'm', l.aberto > 0 ? fmt(l.aberto) : '—', l.aberto)}</td>
-        <td><select class="res-sel ${l.inad ? 'sim' : 'nao'}" data-ind="${esc(l.nome)}" ${falhaLeitura ? 'disabled' : ''}>
-          <option value="nao" ${l.inad ? '' : 'selected'}>Não</option><option value="sim" ${l.inad ? 'selected' : ''}>Sim</option></select></td>
-        <td>${l.real ? '' : `<button class="icon-btn" title="Remover da lista" data-rm="${esc(l.nome)}">&#10005;</button>`}</td>
-      </tr>`).join('')
-      : `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--gray)">Nenhuma indústria encontrada.</td></tr>`;
   }
 
   /* ── EDIÇÃO DIRETA (clique no valor) ── */
@@ -4101,25 +4079,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   }
 
   /* ── AÇÕES ── */
-  async function definirInad(nome, sim) {
-    const ok = await mudar(r => { r.industrias = r.industrias || {}; r.industrias[chave(nome)] = sim; });
-    render();
-    if (ok) toast(`${nome}: ${sim ? 'marcada como inadimplente' : 'marcada em dia'}.`);
-  }
-  async function addInd() {
-    const inp = $('res-ind-novo'), nome = chave(inp.value);
-    if (!nome) { toast('Informe o nome da indústria.'); return; }
-    if (linhas().some(l => l.k === nome)) { toast('Essa indústria já está na lista.'); return; }
-    const ok = await mudar(r => { r.industrias = r.industrias || {}; r.industrias[nome] = false; });
-    if (ok) { inp.value = ''; render(); toast('Indústria adicionada.'); }
-  }
-  async function removerInd(nome) {
-    if (!confirm(`Remover "${nome}" da lista?`)) return;
-    const ok = await mudar(r => { Object.keys(r.industrias || {}).forEach(n => { if (chave(n) === chave(nome)) delete r.industrias[n]; }); });
-    render();
-    if (ok) toast('Indústria removida.');
-  }
-
   function abrirModal() {
     const c = calc(), B = Sread(), y = selAno();
     $('res-f-ano').value = y;
@@ -4231,25 +4190,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
         <div class="card"><div class="card-head"><div class="card-title">Comparativo anual e faturamento da rede</div></div><div class="card-body" id="res-comp"></div></div>
         <div class="card"><div class="card-head"><div class="card-title">Meta: gap e atingimento</div></div><div class="card-body" id="res-metacard"></div></div>
       </div>
-
-      <div class="card">
-        <div class="card-head"><div class="card-title">Indústrias · inadimplência</div></div>
-        <div class="res-ind-bar">
-          <input type="text" id="res-ind-busca" class="ger-table-search" placeholder="Buscar indústria...">
-          <select id="res-ind-status" class="ger-table-select">
-            <option value="">Todas</option><option value="sim">Inadimplentes</option><option value="nao">Em dia</option>
-          </select>
-          <div class="res-ind-resumo" id="res-ind-resumo"></div>
-        </div>
-        <div style="overflow-x:auto"><table class="atab">
-          <thead><tr><th>Indústria</th><th>Acordos</th><th>Contratado</th><th>Arrecadado</th><th>Parcelas em aberto</th><th>Inadimplente</th><th></th></tr></thead>
-          <tbody id="res-ind-tbody"></tbody>
-        </table></div>
-        <div class="res-ind-add">
-          <input type="text" id="res-ind-novo" list="lista-industrias" placeholder="Adicionar indústria à lista (mesmo sem acordo lançado)">
-          <button class="btn btn-primary" id="res-ind-add">Adicionar</button>
-        </div>
-      </div>
     </div></div>
 
     <div class="modal-bg" id="res-modal"><div class="modal" style="max-width:580px">
@@ -4274,12 +4214,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     $('res-m-salvar').onclick = salvarValores;
     $('res-m-cancelar').onclick = fechar;
     $('res-modal').addEventListener('click', e => { if (e.target === $('res-modal')) fechar(); });
-    $('res-ind-busca').oninput = e => { fBusca = e.target.value; tabelaInd(); };
-    $('res-ind-status').onchange = e => { fStatus = e.target.value; tabelaInd(); };
-    $('res-ind-add').onclick = addInd;
-    $('res-ind-novo').addEventListener('keydown', e => { if (e.key === 'Enter') addInd(); });
-    $('res-ind-tbody').addEventListener('change', e => { const s = e.target.closest('select[data-ind]'); if (s) definirInad(s.dataset.ind, s.value === 'sim'); });
-    $('res-ind-tbody').addEventListener('click', e => { const b = e.target.closest('button[data-rm]'); if (b) removerInd(b.dataset.rm); });
     $('res-anos').addEventListener('click', e => {
       const b = e.target.closest('[data-ano]'); if (!b || editando) return;
       AY = Number(b.dataset.ano); render();
