@@ -3966,19 +3966,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       cardCmp(`Comparativo anual · ${Y('c2a', ant)} × ${Y('c2b', ano)}`, cmpItens) +
       cardCmp(`Comparativo anual · ${Y('c1a', ant2)} × ${Y('c1b', ant)}`, cmp2);
 
-    $('res-plano').innerHTML =
-      kv('Aprovado', eM('aprovado', c.aprovado), { tag: TAG_MAN }) +
-      kv('Budget aprovado (em andamento)', eM('budget_andamento', c.budget), { tag: TAG_MAN }) +
-      kv('Sugestão de plano enviado (sem retorno / declinado)', eM('sem_retorno', c.sem), { tag: TAG_MAN }) +
-      kv('Total', eM('totalPlano', c.totalPlano), { tot: true });
-
-    $('res-acordos').innerHTML =
-      kv('Total em acordos lançados', eM('lancado', c.lancado), { tag: TAG_SIS }) +
-      kv('% acordos vs. aprovado', eP('pctLanc', c.pctLanc), { tag: TAG_SIS }) +
-      kv('Total em trâmite ou pendente', eM('tramite', c.tramite), { tag: TAG_SIS, cor: c.tramite > 0 ? 'var(--amber)' : 'var(--success)' }) +
-      kv('% gap', eP('pctGap', c.pctGap), { tag: TAG_SIS }) +
-      `<div class="res-note">Calculado sobre as parcelas dos acordos com competência no ano selecionado. Em trâmite = aprovado − lançado. Clique num valor para sobrescrever; apague o conteúdo para voltar ao cálculo automático (marcado com •).</div>`;
-
     $('res-comp').innerHTML =
       kv('Valor ' + ant, eM('va:' + ant, c.ant), { tag: TAG_MAN }) +
       kv('Valor ' + ano + ' (aprovado)', eM('aprovado', c.aprovado)) +
@@ -4240,10 +4227,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       <div class="ger-kpi-row" id="res-kpis" style="grid-template-columns:repeat(2,1fr)"></div>
       <div class="ger-kpi-row" id="res-hist" style="grid-template-columns:1fr"></div>
 
-      <div class="ger-grid-2">
-        <div class="card"><div class="card-head"><div class="card-title">Status do plano</div></div><div class="card-body" id="res-plano"></div></div>
-        <div class="card"><div class="card-head"><div class="card-title">Status dos acordos</div></div><div class="card-body" id="res-acordos"></div></div>
-      </div>
       <div class="ger-grid-2">
         <div class="card"><div class="card-head"><div class="card-title">Comparativo anual e faturamento da rede</div></div><div class="card-body" id="res-comp"></div></div>
         <div class="card"><div class="card-head"><div class="card-title">Meta: gap e atingimento</div></div><div class="card-body" id="res-metacard"></div></div>
