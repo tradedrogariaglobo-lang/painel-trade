@@ -3971,7 +3971,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       kv('Valor ' + ano + ' (aprovado)', eM('aprovado', c.aprovado)) +
       kv('% evolução', eP('evol', c.evol), { cor: corSinal(c.evol) }) +
       kv('% atingimento vs. ' + ant, eP('atingAnt', c.atingAnt)) +
-      kv('Faturamento da rede ' + esc(Sread().fat_periodo || ''), eM('faturamento', c.fat), { tag: TAG_MAN }) +
+      kv('Faturamento da rede', eM('faturamento', c.fat), { tag: TAG_MAN }) +
       kv('% representatividade no faturamento da rede', eP('repr:' + ano, c.repr, 2));
 
     $('res-metacard').innerHTML =
