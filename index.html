@@ -3491,12 +3491,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       ['solicitacao', 'Solicitação de compra (SC)'], ['filial_oc', 'Filial / OC'], ['nf', 'NF'], ['status', 'Status', 'status'],
       ['industria', 'Indústria', 'ind'], ['quantidade', 'Quantidade'], ['prazo', 'Prazo de entrega'], ['observacao', 'Observação']],
     rec: [['campanha_id', 'Campanha *', 'camp'], ['tipo', 'Tipo', 'tipo'], ['industria', 'Indústria / origem *', 'ind'], ['valor', 'Valor (R$)', 'number'],
-      ['marca', 'Marca'], ['carteira', 'Carteira', 'trade'], ['cota', 'Cota'], ['numero_acordo', 'Nº do acordo'],
+      ['marca', 'Marca'], ['carteira', 'Carteira', 'trade'], ['cota', 'Cota', 'cota'], ['numero_acordo', 'Nº do acordo'],
       ['ativacao', 'Ativação'], ['status', 'Status', 'status']]
   };
 
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = id => document.getElementById(id);
+  const COTAS = ['Ouro', 'Prata', 'Bronze', 'Diamante'];
+  const cotaOk = v => COTAS.find(c => c.toUpperCase() === String(v || '').trim().toUpperCase()) || '';
   const soma = l => l.reduce((s, x) => s + Number(x.valor || 0), 0);
   const pct = v => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
   const nomeCamp = id => { const c = camp.find(x => x.id === id); return c ? `${c.nome} ${c.ano}` : id; };
@@ -3594,13 +3596,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       return;
     }
     const isR = F.aba === 'rec', lista = filtrar(isR ? rec : desp, true);
-    const cab = isR ? ['Indústria / origem', 'Campanha', 'Carteira', 'Valor', '']
+    const cab = isR ? ['Indústria / origem', 'Campanha', 'Carteira', 'Cota', 'Valor', '']
       : ['Item / serviço', 'Campanha', 'Fornecedor', 'Filial / OC', 'NF', 'Valor', 'Prazo de entrega', 'Status', ''];
     const noMapa = n => n && typeof acordos !== 'undefined' && acordos.some(a => String(a.n_acordo || '').trim() === String(n).trim());
     const sub = t => t ? `<div style="font-size:11px;color:var(--gray)">${esc(t)}</div>` : '';
     const linhas = lista.map(x => `<tr>${isR ? `
       <td><strong>${esc(x.industria)}</strong>${sub([x.marca, x.ativacao, x.tipo === 'venda' ? 'venda' : ''].filter(Boolean).join(' · '))}</td>
-      <td>${esc(nomeCamp(x.campanha_id))}</td><td>${esc(x.carteira)}</td>` : `
+      <td>${esc(nomeCamp(x.campanha_id))}</td><td>${esc(x.carteira)}</td><td>${esc(cotaOk(x.cota))}</td>` : `
       <td><strong>${esc(x.item)}</strong>${sub([x.industria, x.quantidade && 'qtd ' + x.quantidade, x.observacao].filter(Boolean).join(' · '))}</td>
       <td>${esc(nomeCamp(x.campanha_id))}</td><td>${esc(x.fornecedor)}</td><td>${esc(x.filial_oc)}</td><td>${esc(x.nf)}</td>`}
       <td class="money" style="white-space:nowrap">${fmt(Number(x.valor))}</td>${isR ? '' : `<td style="font-size:12px">${esc(x.prazo)}</td><td style="font-size:12px">${esc(x.status)}</td>`}
@@ -3622,6 +3624,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       const v = esc(x[k]);
       let inp;
       if (tipo === 'camp') inp = `<select id="oc-f-${k}"><option value="">Selecione...</option>${camp.map(c => `<option value="${esc(c.id)}" ${c.id === x[k] ? 'selected' : ''}>${esc(c.nome)} ${c.ano}</option>`).join('')}</select>`;
+      else if (tipo === 'cota') inp = `<select id="oc-f-${k}"><option value="">—</option>${COTAS.map(c => `<option ${c === cotaOk(x[k]) ? 'selected' : ''}>${c}</option>`).join('')}</select>`;
       else if (tipo === 'tipo') inp = `<select id="oc-f-${k}"><option value="cota">Cota de indústria</option><option value="venda" ${x[k] === 'venda' ? 'selected' : ''}>Venda (ingresso, brinde, ativação)</option></select>`;
       else if (tipo === 'status') inp = `<input id="oc-f-${k}" list="oc-sts" value="${v}"><datalist id="oc-sts">${sts.map(s => `<option value="${esc(s)}">`).join('')}</datalist>`;
       else if (tipo === 'ind') inp = `<input id="oc-f-${k}" list="lista-industrias" value="${v}">`;
