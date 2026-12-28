@@ -3695,6 +3695,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 #page-resumo .res-ind-add input{flex:1;min-width:0;font-family:var(--font);font-size:14px;border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;outline:none;}
 #page-resumo .res-ind-add input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(58,122,196,.18);}
 @media(max-width:600px){#page-resumo .res-ind-bar,#page-resumo .res-ind-add{padding:12px 14px;}#page-resumo .res-ind-resumo{margin-left:0;width:100%;}#page-resumo .res-ind-add .btn{width:auto;flex-shrink:0;}}
+#page-resumo .res-inad-box{margin-top:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;}
+#page-resumo .res-inad-nomes{display:flex;flex-wrap:wrap;gap:4px;max-height:64px;overflow-y:auto;width:100%;}
+#page-resumo .res-inad-chip{font-size:10px;font-weight:700;padding:2px 8px;border-radius:5px;background:#FEE2E2;color:#991B1B;}
+#page-resumo .res-inad-vazio{font-size:11px;color:var(--gray);}
+@media(max-width:600px){#page-resumo .res-inad-box .btn{width:auto;}}
 </style>
 <script>
 (function () {
@@ -3923,10 +3928,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       <div style="flex-shrink:0"><button class="btn btn-ghost btn-sm" data-editmeta="1">&#9998; Editar meta</button></div>`;
     renderAnos();
 
-    const kpiCard = ([ic, bg, fg, lbl, val, st, sub, subCor]) => `
+    const kpiCard = ([ic, bg, fg, lbl, val, st, sub, subCor, extra]) => `
       <div class="ger-kpi"><div class="ger-kpi-icon" style="background:${bg};color:${fg}">${ic}</div>
         <div class="ger-kpi-label">${lbl}</div><div class="ger-kpi-value" style="${st}">${val}</div>
-        <div class="ger-kpi-sub"><span style="color:${subCor};font-weight:700">${sub}</span></div></div>`;
+        <div class="ger-kpi-sub"><span style="color:${subCor};font-weight:700">${sub}</span></div>${extra || ''}</div>`;
+    const nomesInad = L.filter(l => l.inad).map(l => l.nome);
+    const inadExtra = `<div class="res-inad-box">
+      <div class="res-inad-nomes">${nomesInad.length ? nomesInad.map(n => `<span class="res-inad-chip">${esc(n)}</span>`).join('') : '<span class="res-inad-vazio">Nenhuma indústria informada</span>'}</div>
+      <button class="btn btn-ghost btn-sm" data-inad="1" ${falhaLeitura ? 'disabled' : ''}>&#9998; Informar inadimplentes</button>
+    </div>`;
     const indQ = ano_ => { const n = R.ind_ano && R.ind_ano[ano_] != null && R.ind_ano[ano_] !== '' ? Number(R.ind_ano[ano_]) : null;
       return ed('ia:' + ano_, 'n', n == null ? 'informar indústrias' : n + (n === 1 ? ' indústria' : ' indústrias'), n == null ? '' : n); };
     const yr = (k, d) => { const v = Y(k, d); return ed('y:' + selAno() + ':' + k, 'y', String(v), v); };
@@ -3939,7 +3949,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     ];
     $('res-kpis').innerHTML =
       kpiCard(['💰', '#E6F4EA', 'var(--success)', 'Aprovado ' + ano, eM('aprovado', c.aprovado, true), '', c.evol == null ? '' : `${c.evol >= 0 ? '↑' : '↓'} ${pc(Math.abs(c.evol))} vs ${ant}`, corSinal(c.evol)]) +
-      kpiCard(['⚠', '#FEF2F2', 'var(--danger)', 'Indústrias inadimplentes', ed('nInad', 'n', nInad, nInad), nInad ? 'color:var(--danger)' : '', `de ${ed('nInd', 'n', nInd, nInd)} indústrias`, 'var(--gray)']);
+      kpiCard(['⚠', '#FEF2F2', 'var(--danger)', 'Indústrias inadimplentes', ed('nInad', 'n', nInad, nInad), nInad ? 'color:var(--danger)' : '', `de ${ed('nInd', 'n', nInd, nInd)} indústrias`, 'var(--gray)', inadExtra]);
 
     const ant2 = ano - 2;
     const cmp2 = [
@@ -4090,6 +4100,30 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     $('res-modal').classList.add('open');
   }
   const fechar = () => $('res-modal').classList.remove('open');
+
+  /* ── INADIMPLENTES: digitar só os nomes ── */
+  function abrirInad() {
+    liberado = true;
+    $('res-inad-txt').value = linhas().filter(l => l.inad).map(l => l.nome).join('\n');
+    $('res-inad-modal').classList.add('open');
+    setTimeout(() => $('res-inad-txt').focus(), 80);
+  }
+  const fecharInad = () => $('res-inad-modal').classList.remove('open');
+  async function salvarInad() {
+    const mapa = new Map();
+    $('res-inad-txt').value.split(/[\n;]+/).map(t => t.trim()).filter(Boolean).forEach(t => { if (!mapa.has(chave(t))) mapa.set(chave(t), t); });
+    const ok = await mudar(r => {
+      r.industrias = r.industrias || {};
+      const existentes = Object.keys(r.industrias);
+      existentes.forEach(n => { r.industrias[n] = mapa.has(chave(n)); });
+      mapa.forEach((nome, k) => { if (!existentes.some(n => chave(n) === k)) r.industrias[nome] = true; });
+      // a contagem volta a seguir a lista informada
+      if (r.ov) delete r.ov.nInad;
+      Object.keys(r.pa || {}).forEach(y => { if (r.pa[y].ov) delete r.pa[y].ov.nInad; });
+    });
+    if (ok) { fecharInad(); render(); toast('✅ Inadimplentes atualizados: ' + mapa.size); }
+  }
+
   async function salvarValores() {
     const y = selAno();
     const v = {
@@ -4206,6 +4240,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       </div>
       <div style="font-size:11px;color:var(--gray);line-height:1.45;margin-top:4px">Acordos lançados, trâmite, gaps e percentuais são calculados sozinhos. A meta é editada pelo botão “Editar meta”.</div>
       <div class="modal-footer"><button class="btn btn-ghost" id="res-m-cancelar">Cancelar</button><button class="btn btn-primary" id="res-m-salvar">Salvar</button></div>
+    </div></div>
+
+    <div class="modal-bg" id="res-inad-modal"><div class="modal" style="max-width:520px">
+      <div class="modal-title">Indústrias inadimplentes</div>
+      <div class="fg">
+        <label>Digite o nome de cada indústria, uma por linha</label>
+        <textarea id="res-inad-txt" rows="9" placeholder="Ex:&#10;HALEON&#10;ESSITY&#10;DANONE"></textarea>
+      </div>
+      <div style="font-size:11px;color:var(--gray);line-height:1.45">A lista acima substitui a atual. Quem não estiver nela volta a ficar “em dia”. O número do card passa a ser a quantidade de nomes informados.</div>
+      <div class="modal-footer"><button class="btn btn-ghost" id="res-inad-cancelar">Cancelar</button><button class="btn btn-primary" id="res-inad-salvar">Salvar</button></div>
     </div></div>`);
 
     ['aprovado', 'ant', 'budget', 'sem', 'prox', 'fat'].forEach(id => moneyMask($('res-f-' + id)));
@@ -4213,12 +4257,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     $('res-exp').onclick = exportar;
     $('res-m-salvar').onclick = salvarValores;
     $('res-m-cancelar').onclick = fechar;
+    $('res-inad-salvar').onclick = salvarInad;
+    $('res-inad-cancelar').onclick = fecharInad;
+    $('res-inad-modal').addEventListener('click', e => { if (e.target === $('res-inad-modal')) fecharInad(); });
     $('res-modal').addEventListener('click', e => { if (e.target === $('res-modal')) fechar(); });
     $('res-anos').addEventListener('click', e => {
       const b = e.target.closest('[data-ano]'); if (!b || editando) return;
       AY = Number(b.dataset.ano); render();
     });
     $('res-root').addEventListener('click', e => {
+      if (e.target.closest('[data-inad]')) { if (!editando) pedirSenha(abrirInad, 'Informar inadimplentes'); return; }
       if (e.target.closest('[data-editmeta]')) {
         if (selAno() === base()) abrirEditMeta();
         else pedirSenha(() => { liberado = true; const m = document.querySelector('#res-meta .res-ed[data-k="meta"]'); if (m) iniciarEdicao(m); }, 'Editar meta ' + selAno());
