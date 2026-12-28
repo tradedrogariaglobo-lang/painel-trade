@@ -3543,7 +3543,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     if (!$('oc-root') || !carregado) return;
     if (erro) { $('oc-root').innerHTML = `<div class="card"><div class="card-body">${erro}</div></div>`; return; }
     const r = filtrar(rec), d = filtrar(desp), tr = soma(r), td = soma(d), saldo = tr - td;
-    const anos = [...new Set(camp.map(c => String(c.ano)))].sort().reverse();
+    // anos com campanha + sempre o ano seguinte, para poder começar a lançar o novo ano do zero
+    const anosNum = [...new Set(camp.map(c => Number(c.ano)).filter(Boolean))];
+    const proxAno = Math.max(new Date().getFullYear(), ...anosNum) + 1;
+    const anos = [...new Set([...anosNum, proxAno, Number(F.ano) || proxAno].map(String))].sort().reverse();
     const opt = (v, t, sel) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`;
 
     $('oc-filtros').innerHTML = `
@@ -3576,7 +3579,17 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
         return `<tr style="cursor:pointer" data-camp="${esc(c.id)}"><td><strong>${esc(c.nome)}</strong> ${c.ano}</td><td class="money">${fmt(tr)}</td><td class="money">${fmt(td)}</td>
           <td class="money" style="color:${s < 0 ? 'var(--danger)' : 'var(--success)'}">${fmt(s)}</td><td>${tr && !c.id.startsWith('avulsas') ? pct(td / tr) : '—'}</td><td>${tr && !c.id.startsWith('avulsas') ? pct(s / tr) : '—'}</td></tr>`;
       }).join('');
-      el.innerHTML = `<table class="atab"><thead><tr><th>Campanha</th><th>Receita</th><th>Despesa</th><th>Saldo</th><th>Execução</th><th>Margem</th></tr></thead><tbody>${linhas}</tbody></table>`;
+      const anoSel = Number(F.ano), origem = camp.filter(c => Number(c.ano) === anoSel - 1);
+      const vazio = `<tr><td colspan="6" style="text-align:center;padding:34px 20px;color:var(--gray)">
+        <div style="font-size:13px;margin-bottom:12px">Nenhuma campanha cadastrada${anoSel ? ' em ' + anoSel : ''}. Tudo zerado: comece criando uma campanha${origem.length ? ' ou copie as de ' + (anoSel - 1) + ' (sem valores)' : ''}.</div>
+        <button class="btn btn-primary btn-sm" id="oc-vazio-nova">+ Campanha</button>
+        ${origem.length ? `<button class="btn btn-ghost btn-sm" id="oc-vazio-copiar" style="margin-left:8px">Copiar campanhas de ${anoSel - 1}</button>` : ''}
+      </td></tr>`;
+      el.innerHTML = `<table class="atab"><thead><tr><th>Campanha</th><th>Receita</th><th>Despesa</th><th>Saldo</th><th>Execução</th><th>Margem</th></tr></thead><tbody>${linhas || vazio}</tbody></table>`;
+      if (!linhas) {
+        $('oc-vazio-nova').onclick = novaCampanha;
+        if ($('oc-vazio-copiar')) $('oc-vazio-copiar').onclick = () => copiarCampanhas(anoSel);
+      }
       el.querySelectorAll('[data-camp]').forEach(t => t.onclick = () => { F.camp = t.dataset.camp; F.aba = 'desp'; F.busca = F.status = ''; $('oc-busca').value = ''; render(); });
       return;
     }
@@ -3646,10 +3659,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       salvarLocal(); fechar(); render(); toast('Lançamento excluído.');
     } catch (e) { console.error(e); toast('Erro ao excluir.'); }
   }
+  async function copiarCampanhas(ano) {
+    const antes = String(ano - 1);
+    const novas = camp.filter(c => Number(c.ano) === ano - 1).map(c => ({
+      id: c.id.endsWith('-' + antes) ? c.id.slice(0, -antes.length) + ano : c.id + '-' + ano, nome: c.nome, ano
+    })).filter(n => !camp.some(x => x.id === n.id));
+    if (!novas.length) { toast('Nada para copiar.'); return; }
+    if (!confirm(`Criar ${novas.length} campanhas de ${ano} com os mesmos nomes de ${ano - 1}? Nenhum valor é copiado.`)) return;
+    try {
+      if (USE_SB) await sbFetch(TAB.camp, { method: 'POST', body: JSON.stringify(novas) });
+      camp.push(...novas); F.camp = ''; salvarLocal(); render(); toast('✅ Campanhas de ' + ano + ' criadas!');
+    } catch (e) { console.error(e); toast('Erro ao copiar campanhas.'); }
+  }
   async function novaCampanha() {
     const nome = (prompt('Nome da nova campanha:') || '').trim();
     if (!nome) return;
-    const ano = parseInt(prompt('Ano da campanha:', new Date().getFullYear()), 10);
+    const ano = parseInt(prompt('Ano da campanha:', F.ano || new Date().getFullYear()), 10);
     if (!ano) return;
     const c = { id: nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + ano, nome, ano };
     if (camp.some(x => x.id === c.id)) { toast('Essa campanha já existe.'); return; }
