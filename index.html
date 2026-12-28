@@ -1020,12 +1020,6 @@ img,svg{max-width:100%;}
           <label>Status do plano</label>
           <select id="acomp-filter-status" onchange="renderAcompanhamento()">
             <option value="">Todos</option>
-            <option>Reunião inicial</option>
-            <option>VB analisado</option>
-            <option>VB enviado ao Compras</option>
-            <option>Lojas na Smarkett</option>
-            <option>Acordo criado</option>
-            <option>Plano Ativo</option>
           </select>
         </div>
         <div class="fg" style="margin:0;flex:1;min-width:130px">
@@ -1305,14 +1299,7 @@ img,svg{max-width:100%;}
     </div>
     <div class="fg">
       <label>Status atual do plano *</label>
-      <select id="modal-status-val" class="step-select">
-        <option value="1">Reunião inicial com a indústria</option>
-        <option value="2">VB analisado</option>
-        <option value="3">VB enviado ao Compras</option>
-        <option value="4">Lojas reservadas na Smarkett</option>
-        <option value="5">Criação do Acordo</option>
-        <option value="6">Plano Trade Ativo</option>
-      </select>
+      <select id="modal-status-val" class="step-select"></select>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeStatusModal()">Cancelar</button>
@@ -1457,8 +1444,34 @@ let   formVis = [];   // visibilidades do acordo sendo criado
 let   visibilidades = []; // todas do banco
 const PALETA_TRADE = ['#3A7AC4','#1E8A4C','#EF3747','#F4A811','#8B5CF6','#0E7490','#B45309','#60708A'];
 function corTrade(t){ const i = CFG.trades.indexOf(t); return PALETA_TRADE[(i<0?0:i) % PALETA_TRADE.length]; }
-const STEPS = ['Reunião inicial','VB analisado','VB ao Compras','Lojas Smarkett','Acordo criado','Plano Ativo'];
-const STEPS_FULL = ['Reunião inicial com a indústria','VB analisado','VB enviado ao Compras','Lojas reservadas na Smarkett','Criação do Acordo','Plano Trade Ativo'];
+// Etapas do plano, NA ORDEM em que aparecem no pipeline.
+// "id" é o número gravado no banco (status_plano): os ids 1 a 6 já existiam e não mudam;
+// as etapas novas usam 7 em diante. Para mudar a ordem, basta reordenar as linhas abaixo.
+const PLANO_STATUS = [
+  { id:1,  short:'Reunião inicial',            full:'Reunião inicial com a indústria',       badge:'b-pendente' },
+  { id:7,  short:'Proposta enviada',           full:'Proposta Enviada',                      badge:'b-pendente' },
+  { id:8,  short:'Proposta aprovada',          full:'Proposta Aprovada',                     badge:'b-pendente' },
+  { id:9,  short:'Envio do acordo',            full:'Envio Acordo',                          badge:'b-pendente' },
+  { id:10, short:'Lojas + VB indústria',       full:'Envio Lojas e Planilha de VB Indústria',badge:'b-parcial'  },
+  { id:2,  short:'VB analisado',               full:'VB analisado',                          badge:'b-pendente' },
+  { id:3,  short:'VB ao Compras',              full:'VB enviado ao Compras',                 badge:'b-parcial'  },
+  { id:12, short:'Lojas + VB Compras',         full:'Envio Loja e planilha VB Compras',      badge:'b-parcial'  },
+  { id:4,  short:'Lojas reservadas Smarkett',  full:'Lojas reservadas na Smarkett',          badge:'b-parcial'  },
+  { id:11, short:'Lojas Smarkett',             full:'Lojas Smarkett',                        badge:'b-parcial'  },
+  { id:13, short:'Planograma Smarkett',        full:'Planograma Smarkett',                   badge:'b-parcial'  },
+  { id:5,  short:'Acordo criado',              full:'Criação do Acordo',                     badge:'b-quitado'  },
+  { id:6,  short:'Plano Ativo',                full:'Plano Trade Ativo',                     badge:'b-ativo'    }
+];
+const statusDef = n => PLANO_STATUS.find(x => x.id === Number(n)) || PLANO_STATUS[0];
+const statusPos = n => Math.max(0, PLANO_STATUS.findIndex(x => x.id === Number(n)));
+const STEPS = PLANO_STATUS.map(x => x.short);
+const STEPS_FULL = PLANO_STATUS.map(x => x.full);
+(function preencherStatus(){
+  const m = document.getElementById('modal-status-val');
+  if (m) m.innerHTML = PLANO_STATUS.map(x => `<option value="${x.id}">${x.full}</option>`).join('');
+  const f = document.getElementById('acomp-filter-status');
+  if (f) f.innerHTML = '<option value="">Todos</option>' + PLANO_STATUS.map(x => `<option value="${x.id}">${x.full}</option>`).join('');
+})();
 const CAT_COLORS = {'Plano Trade':'#3A7AC4','Convenção':'#EF3747','Globo Run':'#1D4C86','Sazonal / Datas':'#F4A811','Treinamento':'#1E8A4C','Outras ações':'#60708A'};
 const STATUS_COLORS = {'Reunião inicial':'#64748B','VB analisado':'#F4A811','VB ao Compras':'#E07B11','Lojas Smarkett':'#6FA1DC','Acordo criado':'#3A7AC4','Plano Ativo':'#1E8A4C'};
 
@@ -1833,11 +1846,8 @@ function toast(msg,dur=2600) {
   el.textContent=msg; el.classList.add('show');
   setTimeout(()=>el.classList.remove('show'),dur);
 }
-function statusLabel(n) { return STEPS[n-1]||STEPS[0]; }
-function statusBadge(n) {
-  const cls=['','b-pendente','b-pendente','b-parcial','b-parcial','b-quitado','b-ativo'];
-  return cls[n]||'b-pendente';
-}
+function statusLabel(n) { return statusDef(n).short; }
+function statusBadge(n) { return statusDef(n).badge; }
 
 // ── KANBAN OPERACIONAL DE TAREFAS ──
 let tarefas = [];
@@ -2432,7 +2442,7 @@ function _renderAcompanhamento() {
 
   let list = acordos.filter(a =>
     (!trFilt  || a.trade===trFilt) &&
-    (!stFilt  || STEPS_FULL[a.status_plano-1]===stFilt) &&
+    (!stFilt  || String(a.status_plano||1)===stFilt) &&
     (!catFilt || a.cat_visibilidade===catFilt)
   );
 
@@ -2450,12 +2460,12 @@ function _renderAcompanhamento() {
     const totalPend = totalPrev - totalRec;
     const pct = totalPrev>0 ? Math.min(totalRec/totalPrev*100,100) : 0;
 
-    const pipeHtml = STEPS.map((s,i)=>{
-      const n=i+1;
-      const cls = n<step ? 'done' : n===step ? 'current' : 'pending';
-      return `<div class="pipe-step ${cls}">
-        <div class="pipe-dot ${cls}">${n<step?'✓':n===step?'●':n}</div>
-        <div class="pipe-label">${s}</div>
+    const curPos = statusPos(step);
+    const pipeHtml = PLANO_STATUS.map((st,i)=>{
+      const cls = i<curPos ? 'done' : i===curPos ? 'current' : 'pending';
+      return `<div class="pipe-step ${cls}" title="${st.full}">
+        <div class="pipe-dot ${cls}">${i<curPos?'✓':i===curPos?'●':i+1}</div>
+        <div class="pipe-label">${st.short}</div>
       </div>`;
     }).join('');
 
@@ -3234,7 +3244,7 @@ function openStatusModal(id) {
   if (!a) { toast('Acordo não encontrado. Recarregue a página.'); return; }
   editingStatusId = a.id;
   document.getElementById('modal-status-nome').value = a.nome || '';
-  document.getElementById('modal-status-val').value = a.status_plano || 1;
+  document.getElementById('modal-status-val').value = statusDef(a.status_plano || 1).id;
   document.getElementById('modal-status-bg').classList.add('open');
 }
 function closeStatusModal() {
