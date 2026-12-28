@@ -3694,6 +3694,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 #page-resumo .res-ind-add{display:flex;gap:8px;padding:14px 24px;border-top:1px solid var(--border);}
 #page-resumo .res-ind-add input{flex:1;min-width:0;font-family:var(--font);font-size:14px;border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;outline:none;}
 #page-resumo .res-ind-add input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(58,122,196,.18);}
+#page-resumo .res-inad-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;}
+#page-resumo .res-inad-chip{font-size:10px;font-weight:700;padding:2px 8px;border-radius:5px;background:#FEE2E2;color:#991B1B;}
+#page-resumo .res-inad-chip.mais{background:var(--ice);color:var(--gray);}
+#res-ind-modal .ri-add{display:flex;gap:8px;margin-bottom:12px;}
+#res-ind-modal .ri-add input,#res-ind-modal .ri-tools input{flex:1;min-width:0;font-family:var(--font);font-size:14px;color:var(--text);border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;outline:none;}
+#res-ind-modal .ri-add input:focus,#res-ind-modal .ri-tools input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(58,122,196,.18);}
+#res-ind-modal .ri-add .btn{width:auto;flex-shrink:0;}
+#res-ind-modal .ri-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;}
+#res-ind-modal .ri-tools select{font-family:var(--font);font-size:12px;padding:9px 10px;border:1.5px solid var(--border);border-radius:9px;background:var(--white);color:var(--gray);}
+#res-ind-modal .ri-list{max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:9px;}
+#res-ind-modal .ri-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--ice);font-size:13px;}
+#res-ind-modal .ri-row:last-child{border-bottom:none;}
+#res-ind-modal .ri-nome{flex:1;min-width:0;font-weight:700;color:var(--navy);word-break:break-word;}
+#res-ind-modal .ri-vazio{padding:22px;text-align:center;color:var(--gray);font-size:12px;}
+#res-ind-modal .ri-resumo{font-size:12px;color:var(--gray);margin-top:10px;}
+#res-ind-modal .ri-resumo strong{color:var(--navy);}
 @media(max-width:600px){#page-resumo .res-ind-bar,#page-resumo .res-ind-add{padding:12px 14px;}#page-resumo .res-ind-resumo{margin-left:0;width:100%;}#page-resumo .res-ind-add .btn{width:auto;flex-shrink:0;}}
 </style>
 <script>
@@ -3854,25 +3870,38 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     };
   }
 
-  // lista de indústrias = as marcadas aqui + todas que já têm acordo lançado
-  function linhas() {
+  // indústrias de um ano = as da lista daquele ano + as que têm acordo com parcela nele
+  const sufAno = y => '/' + String(y).slice(2);
+  function acordosDoAno(y) {
+    const suf = sufAno(y), b = base();
+    return acordos.filter(a => {
+      const ps = parcelas.filter(p => p.acordo_id === a.id);
+      return ps.length ? ps.some(p => String(p.competencia || '').endsWith(suf)) : y === b;
+    });
+  }
+  function nomesDoAno(y) {
     const mapa = {};
-    Object.keys(R.industrias || {}).forEach(n => { mapa[chave(n)] = n; });
-    acordos.forEach(a => { const k = chave(a.industria); if (k && !mapa[k]) mapa[k] = k; });
+    Object.keys(Sano(y).industrias || {}).forEach(n => { mapa[chave(n)] = n; });
+    acordosDoAno(y).forEach(a => { const k = chave(a.industria); if (k && !mapa[k]) mapa[k] = k; });
+    return mapa;
+  }
+  function linhas(y = selAno()) {
+    const mapa = nomesDoAno(y), lista = Sano(y).industrias || {}, suf = sufAno(y), ac0 = acordosDoAno(y);
     return Object.keys(mapa).map(k => {
-      const ac = acordos.filter(a => chave(a.industria) === k);
+      const ac = ac0.filter(a => chave(a.industria) === k);
       const ids = new Set(ac.map(a => a.id));
-      const ps = parcelas.filter(p => ids.has(p.acordo_id));
+      const ps = parcelas.filter(p => ids.has(p.acordo_id) && String(p.competencia || '').endsWith(suf));
+      const semP = ac.filter(a => !parcelas.some(p => p.acordo_id === a.id));
       const io = (R.ind_ov || {})[k] || {};
       const P = (f, v) => io[f] != null ? Number(io[f]) : v;
       return {
         nome: mapa[k], k, real: ac.length,
         qtd: P('qtd', ac.length),
-        contratado: P('contratado', ac.reduce((s, a) => s + num(a.valor_total), 0)),
+        contratado: P('contratado', ps.reduce((s, p) => s + num(p.valor_previsto), 0) + semP.reduce((s, a) => s + num(a.valor_total), 0)),
         arrecadado: P('arrecadado', ps.reduce((s, p) => s + num(p.valor_recebido), 0)),
         aberto: P('aberto', ps.filter(p => p.status === 'atrasado').reduce((s, p) => s + Math.max(0, num(p.valor_previsto) - num(p.valor_recebido)), 0)),
         tem: ac.length > 0 || Object.keys(io).length > 0,
-        inad: !!(R.industrias || {})[mapa[k]] || !!(R.industrias || {})[k]
+        inad: Object.keys(lista).some(n => chave(n) === k && lista[n])
       };
     }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   }
@@ -3902,7 +3931,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   function render() {
     if (!$('res-root')) return;
     const c = calc(), ano = selAno(), ant = ano - 1, L = linhas();
-    const nInad = ovn('nInad', L.filter(l => l.inad).length), nInd = ovn('nInd', L.length);
+    const nInad = L.filter(l => l.inad).length, nInd = L.length;
 
     $('res-aviso').innerHTML = falhaLeitura
       ? '<div class="res-banner err">Não foi possível ler os dados salvos do resumo. Os valores abaixo são os iniciais e a edição está bloqueada até a conexão voltar.</div>'
@@ -3927,7 +3956,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       <div class="ger-kpi"><div class="ger-kpi-icon" style="background:${bg};color:${fg}">${ic}</div>
         <div class="ger-kpi-label">${lbl}</div><div class="ger-kpi-value" style="${st}">${val}</div>
         <div class="ger-kpi-sub"><span style="color:${subCor};font-weight:700">${sub}</span></div></div>`;
-    const indQ = ano_ => { const n = R.ind_ano && R.ind_ano[ano_] != null && R.ind_ano[ano_] !== '' ? Number(R.ind_ano[ano_]) : null;
+    const indQ = ano_ => {
+      const nl = Object.keys(nomesDoAno(Number(ano_))).length;
+      if (nl > 0) return nl + (nl === 1 ? ' indústria' : ' indústrias');
+      const n = R.ind_ano && R.ind_ano[ano_] != null && R.ind_ano[ano_] !== '' ? Number(R.ind_ano[ano_]) : null;
       return ed('ia:' + ano_, 'n', n == null ? 'informar indústrias' : n + (n === 1 ? ' indústria' : ' indústrias'), n == null ? '' : n); };
     const yr = (k, d) => { const v = Y(k, d); return ed('y:' + selAno() + ':' + k, 'y', String(v), v); };
     const cmpItens = [
@@ -3939,7 +3971,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     ];
     $('res-kpis').innerHTML =
       kpiCard(['💰', '#E6F4EA', 'var(--success)', 'Aprovado ' + ano, eM('aprovado', c.aprovado, true), '', c.evol == null ? '' : `${c.evol >= 0 ? '↑' : '↓'} ${pc(Math.abs(c.evol))} vs ${ant}`, corSinal(c.evol)]) +
-      kpiCard(['⚠', '#FEF2F2', 'var(--danger)', 'Indústrias inadimplentes', ed('nInad', 'n', nInad, nInad), nInad ? 'color:var(--danger)' : '', `de ${ed('nInd', 'n', nInd, nInd)} indústrias`, 'var(--gray)']);
+      cardInad(L, ano, nInad, nInd);
 
     const ant2 = ano - 2;
     const cmp2 = [
@@ -4166,6 +4198,77 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
   }
 
   /* ── MONTAGEM ── */
+  /* ── CARD DE INADIMPLENTES (por ano) ── */
+  function cardInad(L, ano, nInad, nInd) {
+    const nomes = L.filter(l => l.inad).map(l => l.nome);
+    const chips = nomes.slice(0, 6).map(n => `<span class="res-inad-chip">${esc(n)}</span>`).join('') +
+      (nomes.length > 6 ? `<span class="res-inad-chip mais">+${nomes.length - 6}</span>` : '');
+    return `<div class="ger-kpi"><div class="ger-kpi-icon" style="background:#FEF2F2;color:var(--danger)">⚠</div>
+      <div class="ger-kpi-label">Indústrias inadimplentes · ${ano}</div>
+      <div class="ger-kpi-value" style="${nInad ? 'color:var(--danger)' : ''}">${nInad}</div>
+      <div class="ger-kpi-sub"><span style="color:var(--gray);font-weight:700">de ${nInd} indústrias em ${ano}</span></div>
+      ${chips ? `<div class="res-inad-chips">${chips}</div>` : ''}
+      <div style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-inad="1">&#9998; Informar inadimplentes</button></div>
+    </div>`;
+  }
+
+  /* ── MODAL: INDÚSTRIAS DO ANO ── */
+  let draftInd = null, indAno = null;
+  function abrirInd() {
+    if (falhaLeitura) return;
+    indAno = selAno();
+    draftInd = { ...(Sread().industrias || {}) };
+    acordosDoAno(indAno).forEach(a => {
+      const n = String(a.industria || '').trim();
+      if (n && !Object.keys(draftInd).some(x => chave(x) === chave(n))) draftInd[n] = false;
+    });
+    $('res-ind-titulo').textContent = 'Indústrias · ' + indAno;
+    $('res-ind-busca').value = ''; $('res-ind-filtro').value = ''; $('res-ind-novo').value = '';
+    $('res-ind-copiar').style.display = indAno === base() ? 'none' : '';
+    $('res-ind-copiar').textContent = 'Copiar lista de ' + base();
+    renderInd();
+    $('res-ind-modal').classList.add('open');
+  }
+  const fecharInd = () => { $('res-ind-modal').classList.remove('open'); draftInd = null; };
+  function renderInd() {
+    if (!draftInd) return;
+    const q = chave($('res-ind-busca').value), f = $('res-ind-filtro').value;
+    const nomes = Object.keys(draftInd).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    const vis = nomes.filter(n => (!q || chave(n).includes(q)) && (f === '' || (f === 'sim') === !!draftInd[n]));
+    $('res-ind-lista').innerHTML = vis.length ? vis.map(n => `<div class="ri-row">
+        <span class="ri-nome">${esc(n)}</span>
+        <select class="res-sel ${draftInd[n] ? 'sim' : 'nao'}" data-n="${esc(n)}">
+          <option value="0"${draftInd[n] ? '' : ' selected'}>Em dia</option>
+          <option value="1"${draftInd[n] ? ' selected' : ''}>Inadimplente</option>
+        </select>
+        <button class="icon-btn" title="Remover da lista de ${indAno}" data-rm="${esc(n)}">&#10005;</button>
+      </div>`).join('') : '<div class="ri-vazio">Nenhuma indústria na lista. Adicione acima ou copie a lista de outro ano.</div>';
+    const inad = nomes.filter(n => draftInd[n]).length;
+    $('res-ind-resumo').innerHTML = `<strong>${inad}</strong> inadimplente${inad !== 1 ? 's' : ''} de <strong>${nomes.length}</strong> indústrias em ${indAno}`;
+  }
+  function addInd() {
+    const n = $('res-ind-novo').value.trim().toUpperCase();
+    if (!n) { toast('Informe o nome da indústria.'); return; }
+    const ex = Object.keys(draftInd).find(x => chave(x) === chave(n));
+    draftInd[ex || n] = true;
+    $('res-ind-novo').value = ''; $('res-ind-busca').value = ''; $('res-ind-filtro').value = '';
+    renderInd();
+    toast(ex ? 'Já estava na lista: marcada como inadimplente.' : 'Indústria adicionada como inadimplente.');
+  }
+  function copiarInd() {
+    let n = 0;
+    Object.keys(R.industrias || {}).forEach(nome => {
+      if (!Object.keys(draftInd).some(x => chave(x) === chave(nome))) { draftInd[nome] = false; n++; }
+    });
+    renderInd();
+    toast(n ? n + ' indústrias copiadas (todas como "Em dia").' : 'Nada novo para copiar.');
+  }
+  async function salvarInd() {
+    const y = indAno, d = { ...draftInd };
+    const ok = await mudar(r => { tg(r, y).industrias = d; });
+    if (ok) { fecharInd(); render(); toast('✅ Indústrias de ' + y + ' atualizadas!'); }
+  }
+
   function montar() {
     document.body.insertAdjacentHTML('beforeend', `
     <div class="page" id="page-resumo"><div class="ger-page" id="res-root">
@@ -4206,6 +4309,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       </div>
       <div style="font-size:11px;color:var(--gray);line-height:1.45;margin-top:4px">Acordos lançados, trâmite, gaps e percentuais são calculados sozinhos. A meta é editada pelo botão “Editar meta”.</div>
       <div class="modal-footer"><button class="btn btn-ghost" id="res-m-cancelar">Cancelar</button><button class="btn btn-primary" id="res-m-salvar">Salvar</button></div>
+    </div></div>
+
+    <div class="modal-bg" id="res-ind-modal"><div class="modal" style="max-width:640px">
+      <div class="modal-title" id="res-ind-titulo">Indústrias</div>
+      <div class="ri-add">
+        <input type="text" id="res-ind-novo" list="lista-industrias" placeholder="Nome da indústria inadimplente">
+        <button class="btn btn-primary" id="res-ind-add">+ Adicionar</button>
+      </div>
+      <div class="ri-tools">
+        <input type="text" id="res-ind-busca" placeholder="Buscar na lista...">
+        <select id="res-ind-filtro"><option value="">Todas</option><option value="sim">Só inadimplentes</option><option value="nao">Só em dia</option></select>
+        <button class="btn btn-ghost btn-sm" id="res-ind-copiar" style="display:none"></button>
+      </div>
+      <div class="ri-list" id="res-ind-lista"></div>
+      <div class="ri-resumo" id="res-ind-resumo"></div>
+      <div class="modal-footer"><button class="btn btn-ghost" id="res-ind-cancelar">Cancelar</button><button class="btn btn-primary" id="res-ind-salvar">Salvar</button></div>
     </div></div>`);
 
     ['aprovado', 'ant', 'budget', 'sem', 'prox', 'fat'].forEach(id => moneyMask($('res-f-' + id)));
@@ -4214,11 +4333,34 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     $('res-m-salvar').onclick = salvarValores;
     $('res-m-cancelar').onclick = fechar;
     $('res-modal').addEventListener('click', e => { if (e.target === $('res-modal')) fechar(); });
+    $('res-ind-add').onclick = addInd;
+    $('res-ind-novo').addEventListener('keydown', e => { if (e.key === 'Enter') addInd(); });
+    $('res-ind-busca').addEventListener('input', renderInd);
+    $('res-ind-filtro').addEventListener('change', renderInd);
+    $('res-ind-copiar').onclick = copiarInd;
+    $('res-ind-salvar').onclick = salvarInd;
+    $('res-ind-cancelar').onclick = fecharInd;
+    $('res-ind-modal').addEventListener('click', e => { if (e.target === $('res-ind-modal')) fecharInd(); });
+    $('res-ind-lista').addEventListener('change', e => {
+      const sel = e.target.closest('select[data-n]'); if (!sel) return;
+      draftInd[sel.dataset.n] = sel.value === '1'; renderInd();
+    });
+    $('res-ind-lista').addEventListener('click', e => {
+      const b = e.target.closest('[data-rm]'); if (!b) return;
+      const n = b.dataset.rm;
+      if (acordosDoAno(indAno).some(a => chave(a.industria) === chave(n))) { toast('Essa indústria tem acordo lançado em ' + indAno + ' e não pode ser removida da lista.', 3800); return; }
+      delete draftInd[n]; renderInd();
+    });
     $('res-anos').addEventListener('click', e => {
       const b = e.target.closest('[data-ano]'); if (!b || editando) return;
       AY = Number(b.dataset.ano); render();
     });
     $('res-root').addEventListener('click', e => {
+      if (e.target.closest('[data-inad]')) {
+        if (liberado) abrirInd();
+        else pedirSenha(() => { liberado = true; abrirInd(); }, 'Informar indústrias inadimplentes');
+        return;
+      }
       if (e.target.closest('[data-editmeta]')) {
         if (selAno() === base()) abrirEditMeta();
         else pedirSenha(() => { liberado = true; const m = document.querySelector('#res-meta .res-ed[data-k="meta"]'); if (m) iniciarEdicao(m); }, 'Editar meta ' + selAno());
@@ -4247,7 +4389,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       if (grupo === 'industrias') {
         const a = chave(antigo), b = chave(novo);
         await mudar(r => {
-          Object.keys(r.industrias || {}).forEach(n => { if (chave(n) === a) { const val = r.industrias[n]; delete r.industrias[n]; r.industrias[b] = val; } });
+          [r, ...Object.values(r.pa || {})].forEach(T => {
+            const ind = T.industrias || {};
+            Object.keys(ind).forEach(n => { if (chave(n) === a) { const val = ind[n]; delete ind[n]; ind[b] = val; } });
+          });
         });
       }
     };
