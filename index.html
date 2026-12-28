@@ -3581,7 +3581,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     }
     const isR = F.aba === 'rec', lista = filtrar(isR ? rec : desp, true);
     const cab = isR ? ['Indústria / origem', 'Campanha', 'Carteira', 'Cota', 'Nº acordo', 'Valor', 'Status', '']
-      : ['Item / serviço', 'Campanha', 'Fornecedor', 'SC', 'Filial / OC', 'NF', 'Valor', 'Status', ''];
+      : ['Item / serviço', 'Campanha', 'Fornecedor', 'Filial / OC', 'NF', 'Valor', 'Status', ''];
     const noMapa = n => n && typeof acordos !== 'undefined' && acordos.some(a => String(a.n_acordo || '').trim() === String(n).trim());
     const sub = t => t ? `<div style="font-size:11px;color:var(--gray)">${esc(t)}</div>` : '';
     const linhas = lista.map(x => `<tr>${isR ? `
@@ -3589,7 +3589,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
       <td>${esc(nomeCamp(x.campanha_id))}</td><td>${esc(x.carteira)}</td><td>${esc(x.cota)}</td>
       <td>${esc(x.numero_acordo)}${noMapa(x.numero_acordo) ? sub('✓ no Mapa') : ''}</td>` : `
       <td><strong>${esc(x.item)}</strong>${sub([x.industria, x.quantidade && 'qtd ' + x.quantidade, x.observacao].filter(Boolean).join(' · '))}</td>
-      <td>${esc(nomeCamp(x.campanha_id))}</td><td>${esc(x.fornecedor)}</td><td>${esc(x.solicitacao)}</td><td>${esc(x.filial_oc)}</td><td>${esc(x.nf)}</td>`}
+      <td>${esc(nomeCamp(x.campanha_id))}</td><td>${esc(x.fornecedor)}</td><td>${esc(x.filial_oc)}</td><td>${esc(x.nf)}</td>`}
       <td class="money" style="white-space:nowrap">${fmt(Number(x.valor))}</td><td style="font-size:12px">${esc(x.status)}</td>
       <td><button class="icon-btn" title="Editar" data-ed="${esc(x.id)}">✎</button></td></tr>`).join('');
     el.innerHTML = `<table class="atab"><thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas ||
