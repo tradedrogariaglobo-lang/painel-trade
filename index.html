@@ -4234,68 +4234,74 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
     if (ok) { fechar(); render(); toast('✅ Resumo atualizado!'); }
   }
 
-  /* ── EXCEL (mesmo desenho da planilha original + aba de indústrias) ── */
+  /* ── EXCEL (espelha a tela do Resumo, organizado em seções) ── */
   function exportar() {
     if (typeof XLSX === 'undefined') { toast('Biblioteca de Excel não carregou. Verifique a conexão.'); return; }
-    const c = calc(), ano = selAno(), ant = ano - 1, L = linhas();
-    const M = '"R$" #,##0.00', P = '0.0%', v = x => x == null ? '' : x;
-    const aoa = [
-      ['RESUMO INVESTIMENTOS TRADE ' + ano],
-      ['STATUS PLANO', 'VALOR'],
-      ['APROVADO', c.aprovado],
-      ['BUDGET APROVADO (EM ANDAMENTO)', c.budget],
-      ['SUGESTÃO PLANO ENVIADO (SEM RETORNO/DECLINADO)', c.sem],
-      ['TOTAL', c.totalPlano],
-      [],
-      ['ANO', Y('c2a', ant), Y('c2b', ano), '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
-      ['VALOR/%', c.ant, c.aprovado, v(c.evol), v(c.atingAnt), v(c.repr)],
-      [],
-      ['META ' + ano, 'R$ GAP META', '% GAP META', '% ATINGIMENTO META'],
-      [c.meta, c.gapMeta, v(c.pctGapMeta), v(c.atingMeta)],
-      [],
-      ['STATUS ACORDOS', 'VALOR'],
-      ['TOTAL EM ACORDOS LANÇADOS', c.lancado],
-      ['% ACORDOS VS. APROVADO', v(c.pctLanc)],
-      ['TOTAL EM TRÂMITE OU PENDENTE', c.tramite],
-      ['% GAP', v(c.pctGap)],
-      [],
-      ['FATURAMENTO ' + String(Sread().fat_periodo || '').toUpperCase(), c.fat],
-      [],
-      ['ANO', Y('c1a', ano - 2), Y('c1b', ant), '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
-      ['VALOR/%', c.ant2, c.ant, v(c.evol2), v(c.atingAnt2), v(c.repr2)],
-      [],
-      ['ANO', Y('c3a', ano), Y('c3b', ano + 1), '% EVOLUÇÃO', '% ATINGIMENTO', '% REPRESENT. FAT REDE'],
-      ['VALOR/%', c.aprovado, c.prox, v(c.evol3), v(c.atingProx), v(c.repr3)],
-      [],
-      ['ANO', 'Nº DE INDÚSTRIAS'],
-      ...Object.keys(R.ind_ano || {}).sort().map(a => [Number(a), Number(R.ind_ano[a])])
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    const z = (r, col, f) => { const cell = ws[XLSX.utils.encode_cell({ r, c: col })]; if (cell && cell.t === 'n') cell.z = f; };
-    [[2, 1], [3, 1], [4, 1], [5, 1], [8, 1], [8, 2], [11, 0], [11, 1], [14, 1], [16, 1], [19, 1], [22, 1], [22, 2], [25, 1], [25, 2]].forEach(([r, col]) => z(r, col, M));
-    [[8, 3], [8, 4], [8, 5], [11, 2], [11, 3], [15, 1], [17, 1], [22, 3], [22, 4], [22, 5], [25, 3], [25, 4], [25, 5]].forEach(([r, col]) => z(r, col, P));
-    ws['!cols'] = [46, 20, 20, 20, 20, 24].map(w => ({ wch: w }));
-
+    const c = calc(), ano = selAno(), ant = ano - 1, ant2 = ano - 2, prx = ano + 1, L = linhas();
+    const M = '"R$" #,##0.00', P = '0.0%', P2 = '0.00%';
+    const m  = v => ({ t: 'n', v: Number(v) || 0, z: M });
+    const pp = (v, z = P) => v == null ? '—' : { t: 'n', v, z };
+    const qI = y => { const nl = Object.keys(nomesDoAno(Number(y))).length; if (nl > 0) return nl;
+      const n = R.ind_ano && R.ind_ano[y] != null && R.ind_ano[y] !== '' ? Number(R.ind_ano[y]) : null; return n == null ? '—' : n; };
     const nInad = L.filter(l => l.inad).length;
-    const sm = k => L.reduce((s, l) => s + l[k], 0);
-    const aoa2 = [['Indústria', 'Nº acordos', 'Contratado', 'Arrecadado', 'Em aberto', 'Inadimplente'],
-      ...L.map(l => [l.nome, l.qtd, l.contratado, l.arrecadado, l.aberto, l.inad ? 'SIM' : 'NÃO']),
-      ['TOTAL: ' + L.length + ' indústrias', sm('qtd'), sm('contratado'), sm('arrecadado'), sm('aberto'), nInad + ' inadimplentes']];
+    const quando = d => new Date(d).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+    const aoa = [], secoes = [], cabs = [];
+    const sec = t => { if (aoa.length) aoa.push([]); secoes.push(aoa.length); aoa.push([t]); };
+    const cab = arr => { cabs.push(aoa.length); aoa.push(arr); };
+
+    aoa.push(['RESUMO DE INVESTIMENTOS TRADE ' + ano]);
+    aoa.push(['Gerado em ' + quando(new Date()) + (R.atualizado_em ? ' · valores manuais atualizados em ' + quando(R.atualizado_em) : '')]);
+
+    sec('META E APROVADO');
+    cab(['Indicador', 'Valor']);
+    aoa.push(['Meta ' + ano, m(c.meta)]);
+    aoa.push(['Aprovado ' + ano, m(c.aprovado)]);
+    aoa.push(['% atingimento da meta', pp(c.atingMeta)]);
+    aoa.push(['R$ gap meta', m(c.gapMeta)]);
+    aoa.push(['% gap meta', pp(c.pctGapMeta)]);
+    aoa.push(['Evolução do aprovado vs. ' + ant, pp(c.evol)]);
+
+    sec('INDÚSTRIAS INADIMPLENTES · ' + ano);
+    cab(['Indicador', 'Quantidade']);
+    aoa.push(['Indústrias inadimplentes', nInad]);
+    aoa.push(['Total de indústrias em ' + ano, L.length]);
+    aoa.push(['Nomes das inadimplentes', L.filter(l => l.inad).map(l => l.nome).join(', ') || '—']);
+
+    sec('COMPARATIVOS ANUAIS');
+    cab(['Comparativo', 'Valor (1º ano)', 'Valor (2º ano)', 'Indústrias (1º ano)', 'Indústrias (2º ano)', '% Evolução', '% Atingimento', '% Represent. fat. rede']);
+    if (ano === base())
+      aoa.push([`${Y('c3a', ano)} × ${Y('c3b', prx)}`, m(c.aprovado), m(c.prox), qI(Y('c3a', ano)), qI(Y('c3b', prx)), pp(c.evol3), pp(c.atingProx), pp(c.repr3)]);
+    aoa.push([`${Y('c2a', ant)} × ${Y('c2b', ano)}`, m(c.ant), m(c.aprovado), qI(Y('c2a', ant)), qI(Y('c2b', ano)), pp(c.evol), pp(c.atingAnt), pp(c.repr)]);
+    aoa.push([`${Y('c1a', ant2)} × ${Y('c1b', ant)}`, m(c.ant2), m(c.ant), qI(Y('c1a', ant2)), qI(Y('c1b', ant)), pp(c.evol2), pp(c.atingAnt2), pp(c.repr2)]);
+
+    sec('FATURAMENTO DA REDE');
+    cab(['Indicador', 'Valor']);
+    aoa.push(['Faturamento da rede' + (Sread().fat_periodo ? ' (' + Sread().fat_periodo + ')' : ''), m(c.fat)]);
+    aoa.push(['% representatividade do aprovado ' + ano + ' no faturamento', pp(c.repr, P2)]);
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [46, 20, 20, 20, 20, 16, 16, 22].map(w => ({ wch: w }));
+    ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } }];
+
+    // ── Aba 2 · indústrias do ano e situação ──
+    const ord = L.slice().sort((a, b) => (b.inad - a.inad) || a.nome.localeCompare(b.nome, 'pt-BR'));
+    const aoa2 = [['Indústria', 'Situação'], ...ord.map(l => [l.nome, l.inad ? 'Inadimplente' : 'Em dia']),
+      [], [L.length + ' indústrias em ' + ano, nInad + ' inadimplentes']];
     const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
-    for (let r = 1; r < aoa2.length; r++) [2, 3, 4].forEach(col => { const cell = ws2[XLSX.utils.encode_cell({ r, c: col })]; if (cell) cell.z = M; });
-    ws2['!cols'] = [34, 12, 18, 18, 18, 20].map(w => ({ wch: w }));
-    ws2['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: L.length, c: 5 } }) };
+    ws2['!cols'] = [40, 18].map(w => ({ wch: w }));
+    ws2['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: ord.length, c: 1 } }) };
+    ws2['!freeze'] = { xSplit: 0, ySplit: 1 };
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Resumo');
-    XLSX.utils.book_append_sheet(wb, ws2, 'Indústrias');
+    XLSX.utils.book_append_sheet(wb, ws, 'Resumo ' + ano);
+    XLSX.utils.book_append_sheet(wb, ws2, 'Indústrias ' + ano);
     try {
       XLSX.writeFile(wb, `Resumo_Investimentos_Trade_${ano}_${new Date().toISOString().slice(0, 10)}.xlsx`);
       toast('✅ Excel exportado!');
     } catch (e) { console.error(e); toast('Erro ao gerar o Excel.'); }
   }
 
-  /* ── MONTAGEM ── */
   /* ── CARD DE INADIMPLENTES (por ano) ── */
   function cardInad(L, ano, nInad, nInd) {
     const nomes = L.filter(l => l.inad).map(l => l.nome);
