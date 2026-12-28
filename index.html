@@ -1083,7 +1083,7 @@ img,svg{max-width:100%;}
   <!-- ══ 3 GRÁFICOS COMPACTOS ══ -->
   <div class="ger-charts-row">
     <div class="card">
-      <div class="card-head"><div class="card-title">Por trade</div></div>
+      <div class="card-head"><div class="card-title">Por trade</div><button class="btn-xls" onclick="exportarPorTrade()" title="Exportar os dados por trade para Excel">📥 Exportar Excel</button></div>
       <div class="card-body"><div class="ger-chart-compact"><canvas id="chart-ger-neg"></canvas></div></div>
     </div>
     <div class="card">
@@ -2880,6 +2880,66 @@ function visVisivelNoPainel(v) {
   return !VIS_OCULTAS_PAINEL.includes(k);
 }
 
+// ── EXPORTAR EXCEL · POR TRADE ──
+function exportarPorTrade() {
+  if (typeof XLSX === 'undefined') { toast('Biblioteca de Excel não carregou. Verifique a conexão.'); return; }
+  const trades = CFG.trades || [];
+  if (!trades.length) { toast('Nenhum trade cadastrado.'); return; }
+  const MONEY = '"R$" #,##0.00', PCT = '0.0%';
+  const metaInd = META / trades.length;
+  const recPorAcordo = {};
+  parcelas.forEach(p => { recPorAcordo[p.acordo_id] = (recPorAcordo[p.acordo_id]||0) + Number(p.valor_recebido||0); });
+
+  // ── Aba 1 · resumo por trade (o mesmo que o gráfico mostra, mais o arrecadado) ──
+  const head1 = ['Trade','Nº acordos','Contratado','Meta individual','% da meta','Falta para a meta','Arrecadado','A arrecadar'];
+  const rows1 = trades.map(t => {
+    const ac  = acordos.filter(a => a.trade === t);
+    const con = ac.reduce((s,a) => s + Number(a.valor_total||0), 0);
+    const rec = ac.reduce((s,a) => s + (recPorAcordo[a.id]||0), 0);
+    return [t, ac.length, con, metaInd, metaInd>0 ? con/metaInd : 0, Math.max(0, metaInd-con), rec, Math.max(0, con-rec)];
+  });
+  const ws1 = XLSX.utils.aoa_to_sheet([head1, ...rows1]);
+  const r = rows1.length + 1;                       // linha do TOTAL (0-based)
+  const L = c => XLSX.utils.encode_col(c);
+  const tot = c => rows1.reduce((s,row) => s + row[c], 0);
+  ws1[XLSX.utils.encode_cell({r,c:0})] = {t:'s', v:'TOTAL'};
+  [1,2,3,5,6,7].forEach(c => { ws1[XLSX.utils.encode_cell({r,c})] = {t:'n', v:tot(c), f:`SUM(${L(c)}2:${L(c)}${r})`}; });
+  ws1[XLSX.utils.encode_cell({r,c:4})] = {t:'n', v: tot(3)>0 ? tot(2)/tot(3) : 0, f:`IF(D${r+1}>0,C${r+1}/D${r+1},0)`};
+  ws1['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r, c:head1.length-1}});
+  for (let R=1; R<=r; R++) head1.forEach((h,c) => {
+    const cell = ws1[XLSX.utils.encode_cell({r:R,c})]; if (!cell || cell.t!=='n') return;
+    cell.z = c===1 ? '0' : c===4 ? PCT : MONEY;
+  });
+  ws1['!cols'] = [18,12,18,18,12,18,18,18].map(w => ({wch:w}));
+  ws1['!freeze'] = {xSplit:0, ySplit:1};
+
+  // ── Aba 2 · acordos de cada trade ──
+  const head2 = ['Trade','Acordo','Nº acordo','Indústria','Tipo de ação','Valor total','Parcelas','Arrecadado','Status'];
+  const ordem = t => { const i = trades.indexOf(t); return i<0 ? 999 : i; };
+  const lista = acordos.slice().sort((a,b) => ordem(a.trade)-ordem(b.trade) || String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'));
+  const rows2 = lista.map(a => [a.trade||'', a.nome||'', a.n_acordo||'', a.industria||'', a.cat_visibilidade||'',
+    Number(a.valor_total||0), Number(a.qtde_parcelas||0), recPorAcordo[a.id]||0, statusLabel(a.status_plano)]);
+  const ws2 = XLSX.utils.aoa_to_sheet([head2, ...rows2]);
+  const r2 = rows2.length + 1;
+  if (rows2.length) {
+    ws2[XLSX.utils.encode_cell({r:r2,c:0})] = {t:'s', v:'TOTAL'};
+    [5,7].forEach(c => { ws2[XLSX.utils.encode_cell({r:r2,c})] = {t:'n', v: rows2.reduce((s,row)=>s+row[c],0), f:`SUM(${L(c)}2:${L(c)}${r2})`}; });
+    ws2['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:r2, c:head2.length-1}});
+    for (let R=1; R<=r2; R++) [5,7].forEach(c => { const cell = ws2[XLSX.utils.encode_cell({r:R,c})]; if (cell) cell.z = MONEY; });
+    ws2['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:0,c:0}, e:{r:rows2.length, c:head2.length-1}})};
+  }
+  ws2['!cols'] = [18,34,12,24,20,18,10,18,26].map(w => ({wch:w}));
+  ws2['!freeze'] = {xSplit:0, ySplit:1};
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws1, 'Por Trade');
+  XLSX.utils.book_append_sheet(wb, ws2, 'Acordos por Trade');
+  try {
+    XLSX.writeFile(wb, `Por_Trade_${new Date().toISOString().slice(0,10)}.xlsx`);
+    toast('✅ Excel exportado!');
+  } catch(e) { console.error(e); toast('Erro ao gerar o Excel.'); }
+}
+
 // ── EXPORTAR EXCEL · INVESTIMENTO POR VISIBILIDADE ──
 function exportarInvestimentoVisibilidade() {
   if (typeof XLSX === 'undefined') { toast('Biblioteca de Excel não carregou. Verifique a conexão.'); return; }
@@ -3154,7 +3214,7 @@ function renderGerencial() {
       labels: trData.map(d=>d.trade),
       datasets:[
         {label:'Contratado',data:trData.map(d=>d.val),backgroundColor:trades.map(corTrade),borderRadius:8,borderSkipped:false},
-        {label:'Meta individual',data:[metaInd,metaInd,metaInd],backgroundColor:'rgba(244,168,17,.25)',borderColor:'#F4A811',borderWidth:2,borderRadius:8,borderSkipped:false}
+        {label:'Meta individual',data:trades.map(()=>metaInd),backgroundColor:'rgba(244,168,17,.25)',borderColor:'#F4A811',borderWidth:2,borderRadius:8,borderSkipped:false}
       ]
     },
     options:{
